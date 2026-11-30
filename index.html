@@ -2066,31 +2066,41 @@
             };
         }
 
+        // 예전 기록에는 breakOption 칸이 없다. 그때 '자동 휴게(4시간 이상 30분)'로 다시 계산하면 저장된 휴게시간(예: 0분)과 달라져
+        // 급여명세서 합계가 일별 금액 합과 어긋났다. → 저장된 휴게시간(breakMinutes)이 있으면 그 값을 그대로 쓴다.
+        function getRecordBreakOption(record) {
+            if (record.breakOption !== undefined && record.breakOption !== null && record.breakOption !== '') return record.breakOption;
+            const saved = Number(record.breakMinutes);
+            return (record.breakMinutes !== undefined && record.breakMinutes !== null && Number.isFinite(saved)) ? saved : 'auto';
+        }
+
         function getRecordMinutes(record) {
             if (!record) return 0;
             if (Number.isFinite(Number(record.minutes))) return Number(record.minutes);
-            const calc = calculateDetailedWork(record.startTime, record.endTime, record.breakOption ?? 'auto', !!record.isExtraPayChecked, Number(record.wageAtTime) || 10030);
+            const calc = calculateDetailedWork(record.startTime, record.endTime, getRecordBreakOption(record), !!record.isExtraPayChecked, Number(record.wageAtTime) || 10030);
             return calc ? calc.minutes : 0;
         }
 
         function getRecordPay(record) {
             if (!record) return 0;
             if (Number.isFinite(Number(record.pay))) return Number(record.pay);
-            const calc = calculateDetailedWork(record.startTime, record.endTime, record.breakOption ?? 'auto', !!record.isExtraPayChecked, Number(record.wageAtTime) || 10030);
+            const calc = calculateDetailedWork(record.startTime, record.endTime, getRecordBreakOption(record), !!record.isExtraPayChecked, Number(record.wageAtTime) || 10030);
             return calc ? calc.totalPay : 0;
         }
 
         function getRecordBasePay(record) {
             if (!record) return 0;
             if (Number.isFinite(Number(record.basePay))) return Number(record.basePay);
-            const calc = calculateDetailedWork(record.startTime, record.endTime, record.breakOption ?? 'auto', !!record.isExtraPayChecked, Number(record.wageAtTime) || 10030);
+            // 기본급 칸이 없는 예전 기록: 저장된 일급(pay)에서 가산분을 뺀 값 = 기본급 (합계와 일별 금액이 항상 일치)
+            if (Number.isFinite(Number(record.pay))) return Math.max(0, Number(record.pay) - getRecordExtraPay(record));
+            const calc = calculateDetailedWork(record.startTime, record.endTime, getRecordBreakOption(record), !!record.isExtraPayChecked, Number(record.wageAtTime) || 10030);
             return calc ? calc.basePay : getRecordPay(record);
         }
 
         function getRecordExtraPay(record) {
             if (!record) return 0;
             if (Number.isFinite(Number(record.extraPay))) return Number(record.extraPay);
-            const calc = calculateDetailedWork(record.startTime, record.endTime, record.breakOption ?? 'auto', !!record.isExtraPayChecked, Number(record.wageAtTime) || 10030);
+            const calc = calculateDetailedWork(record.startTime, record.endTime, getRecordBreakOption(record), !!record.isExtraPayChecked, Number(record.wageAtTime) || 10030);
             return calc ? calc.extraPay : 0;
         }
 
