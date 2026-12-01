@@ -52,7 +52,9 @@
   }
   function year(y) { y = +y; if (!(y > 1900 && y < 2200)) return {}; return cache[y] || (cache[y] = build(y)); }
   // 'YYYY-MM-DD' → 공휴일 이름('' 이면 공휴일 아님). 일요일은 여기서 따지지 않는다.
-  function name(ds) { ds = String(ds || ''); return year(ds.slice(0, 4))[ds.slice(0, 10)] || ''; }
+  // 한국 공휴일은 한국어 화면에서만 표시한다. 영어·일본어 화면은 토요일(파랑)·일요일(빨강)만.
+  function korean() { try { var i = window.soloI18n; return !(i && typeof i.ads === 'function') || !!i.ads(); } catch (e) { return true; } }
+  function name(ds) { if (!korean()) return ''; ds = String(ds || ''); return year(ds.slice(0, 4))[ds.slice(0, 10)] || ''; }
   // 달력 글자색 구분: 'red'(일요일·공휴일) | 'blue'(토요일) | ''
   function tone(ds) { ds = String(ds || '').slice(0, 10); var p = ds.split('-'); if (p.length !== 3) return ''; if (name(ds)) return 'red'; var w = new Date(+p[0], +p[1] - 1, +p[2], 12).getDay(); return w === 0 ? 'red' : w === 6 ? 'blue' : ''; }
   window.soloHolidays = { name: name, tone: tone, year: year, hasLunar: function (y) { return !!LUNAR[+y]; } };
