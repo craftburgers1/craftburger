@@ -14,6 +14,7 @@
     <meta name="apple-mobile-web-app-title" content="솔로운영 근태">
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
+    <script src="soloHolidays.js"></script>
     <!-- FontAwesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     
@@ -2868,6 +2869,16 @@
             });
         }
 
+        // 달력 날짜 숫자: 일요일·공휴일(대체공휴일 포함)은 빨강, 토요일은 파랑 (soloHolidays.js)
+        function calendarDayNumberHtml(fullDateStr, day) {
+            const H = window.soloHolidays;
+            const tone = H ? H.tone(fullDateStr) : '';
+            const name = H ? H.name(fullDateStr) : '';
+            const color = tone === 'red' ? 'text-red-500' : tone === 'blue' ? 'text-blue-500' : 'text-gray-700';
+            const shortName = name.split(',')[0].replace(/\(.*\)/, '');
+            return `<span class="font-bold ${color} text-[11px] sm:text-xs block truncate"${name ? ` title="${name}"` : ''}>${day}${name ? `<span class="ml-0.5 text-[8px] sm:text-[10px] font-semibold tracking-tight">${shortName}</span>` : ''}</span>`;
+        }
+
         function renderStaffCalendar(selectedMonth, workDatesMap) {
             const calendarGrid = document.getElementById('staffCalendarGrid');
             calendarGrid.innerHTML = '';
@@ -2894,7 +2905,7 @@
                 dayCell.className = "bg-white min-h-[55px] sm:min-h-[70px] p-1 flex flex-col justify-between text-left border border-gray-100 rounded cursor-pointer hover:border-amber-400 transition";
                 dayCell.onclick = () => selectCalendarDate(fullDateStr);
 
-                let contentHtml = `<span class="font-bold text-gray-700 text-[11px] sm:text-xs">${day}</span>`;
+                let contentHtml = calendarDayNumberHtml(fullDateStr, day);
                 if (workInfo) {
                     const hrs = Math.floor(workInfo.minutes / 60);
                     const mins = workInfo.minutes % 60;
@@ -3418,7 +3429,7 @@
                 const dayCell = document.createElement('div');
                 dayCell.className = "bg-white min-h-[55px] sm:min-h-[70px] p-1 flex flex-col justify-between text-left border border-gray-100 rounded";
 
-                let contentHtml = `<span class="font-bold text-gray-700 text-[11px] sm:text-xs">${day}</span>`;
+                let contentHtml = calendarDayNumberHtml(fullDateStr, day);
                 if (workInfo) {
                     const hrs = Math.floor(workInfo.minutes / 60);
                     const mins = workInfo.minutes % 60;
