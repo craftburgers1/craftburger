@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>솔로운영 근태관리 · 혼자 가게 하는 사장이 직접 만든 근태·급여 앱</title>
+<meta name="description" content="알바 출퇴근, 주휴수당 계산, 근로계약서, 급여명세서. 12년 장사한 사장이 직접 만든 근태관리 앱이에요. 로그인 없이 둘러볼 수 있고, 베타 기간에는 무료예요.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="솔로운영 근태관리 · 사장이 직접 만든 근태·급여 앱">
+<meta property="og:description" content="월말마다 계산기 두드리던 주휴수당, 이제 앱이 계산해요. 로그인 없이 둘러보세요.">
+<meta property="og:url" content="https://craftburgers1.github.io/craftburger/intro.html">
+<meta property="og:image" content="https://craftburgers1.github.io/craftburger/icons/icon-512.png">
+<meta name="theme-color" content="#f6f7f9">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+  :root { --bg:#f6f7f9; --ink:#17243a; --sub:#5d6675; --line:#e3e6ec; --card:#fff; --blue:#2f6fed; }
+  * { box-sizing:border-box; }
+  html { -webkit-text-size-adjust:100%; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif; line-height:1.65; word-break:keep-all; }
+  a { color:inherit; }
+  .wrap { max-width:560px; margin:0 auto; padding:0 22px; }
+  header { display:flex; align-items:center; gap:10px; padding:18px 0 0; font-weight:700; }
+  header img { width:32px; height:32px; border-radius:9px; }
+  header .beta { margin-left:auto; font-size:12px; font-weight:600; color:var(--sub); border:1px solid var(--line); border-radius:999px; padding:3px 10px; background:#fff; }
+
+  .hero { padding:56px 0 40px; }
+  .hero h1 { font-size:clamp(30px, 8.4vw, 42px); line-height:1.3; letter-spacing:-0.03em; margin:0 0 20px; font-weight:800; }
+  .hero p { font-size:17px; color:var(--sub); margin:0 0 30px; }
+  .btn { display:block; text-align:center; text-decoration:none; font-weight:700; font-size:17px; border-radius:16px; padding:17px 20px; }
+  .btn-main { background:var(--blue); color:#fff; box-shadow:0 8px 20px -8px rgba(47,111,237,.55); }
+  .note { font-size:13px; color:var(--sub); text-align:center; margin-top:14px; }
+
+  section { padding:44px 0; border-top:1px solid var(--line); }
+  .eyebrow { font-size:13px; font-weight:700; color:var(--blue); letter-spacing:.02em; margin:0 0 8px; }
+  h2 { font-size:clamp(23px, 6.2vw, 28px); line-height:1.38; letter-spacing:-0.025em; margin:0 0 14px; font-weight:800; }
+  section p { font-size:16.5px; color:#3a4250; margin:0 0 12px; }
+  .shot { margin:26px auto 0; max-width:360px; border-radius:26px; overflow:hidden; background:#f1f3f6; border:1px solid var(--line); box-shadow:0 18px 40px -22px rgba(23,36,58,.35); }
+  .shot img { display:block; width:100%; height:auto; }
+  .cap { font-size:12.5px; color:var(--sub); text-align:center; margin-top:10px; }
+
+  .story { background:#fff; border:1px solid var(--line); border-radius:22px; padding:26px 22px; }
+  .story .sign { color:var(--sub); font-size:14px; margin:16px 0 0; }
+
+  details { background:#fff; border:1px solid var(--line); border-radius:16px; padding:0 18px; margin-bottom:10px; }
+  summary { cursor:pointer; list-style:none; font-weight:700; font-size:16px; padding:17px 0; display:flex; justify-content:space-between; gap:12px; }
+  summary::-webkit-details-marker { display:none; }
+  summary::after { content:"+"; color:var(--sub); font-weight:400; font-size:20px; line-height:1; }
+  details[open] summary::after { content:"−"; }
+  details p { font-size:15.5px; color:#3a4250; margin:0 0 16px; }
+
+  .end { text-align:center; padding:52px 0 40px; border-top:1px solid var(--line); }
+  footer { font-size:13px; color:var(--sub); text-align:center; padding:8px 0 calc(36px + env(safe-area-inset-bottom)); }
+  footer a { color:var(--sub); }
+  :focus-visible { outline:3px solid var(--blue); outline-offset:3px; border-radius:8px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <img src="icons/icon-192.png" alt="">
+    <span>솔로운영 근태관리</span>
+    <span class="beta">베타 · 무료</span>
+  </header>
+
+  <main>
+    <div class="hero">
+      <h1>월말마다 계산기 두드리던<br>주휴수당, 이제 그만.</h1>
+      <p>알바생 출퇴근 시간 맞추고, 주휴수당 따지고, 명세서 만드는 게 장사보다 어려울 때가 있었어요. 그래서 12년 장사한 제가 직접 만든 근태·급여 앱이에요.</p>
+      <a class="btn btn-main" href="./?demo">로그인 없이 둘러보기</a>
+      <div class="note">누르면 샘플 매장이 바로 열려요. 설치 없이 웹에서 열리고, 아무것도 저장되지 않아요.</div>
+    </div>
+
+    <section>
+      <p class="eyebrow">출퇴근</p>
+      <h2>알바생이 자기 폰으로<br>출퇴근 시간을 적어요.</h2>
+      <p>사장님이 알려 준 매장 코드와 직원 코드로 들어와서 그날 출근·퇴근 시간을 적으면 직원별 달력에 바로 쌓여요. 빠진 날은 사장님이 계약 시간대로 한 번에 채울 수 있어요.</p>
+      <p>알바생은 자기 달력과 급여명세서, 계약서, 남은 휴가도 직접 확인하고 휴가 신청까지 해요. 같은 걸 매번 물어보지 않아도 돼요.</p>
+      <div class="shot"><img src="landing/shot-calendar.webp" width="780" height="840" alt="직원별 근무 달력: 날짜마다 근무 시간이 표시된 모습" loading="lazy"></div>
+      <div class="cap">둘러보기 샘플 매장 화면이에요.</div>
+    </section>
+
+    <section>
+      <p class="eyebrow">급여 계산</p>
+      <h2>주휴수당, 야간·연장수당까지<br>알아서 계산해요.</h2>
+      <p>시급과 근무 시간만 있으면 이번 달 지급할 금액이 나와요. 주 15시간이 넘는지, 밤 10시 넘어 일했는지, 하루 8시간을 넘겼는지 따져서 수당을 붙여 줘요. 5인 미만 가게인지 아닌지도 설정에 맞춰 계산해요.</p>
+      <div class="shot"><img src="landing/shot-pay.webp" width="780" height="940" alt="직원 한 명의 이번 달 총 근무시간과 지급 예정 급여, 주휴수당 금액" loading="lazy"></div>
+    </section>
+
+    <section>
+      <p class="eyebrow">서류</p>
+      <h2>근로계약서는 폰에서 서명,<br>급여명세서는 PDF로.</h2>
+      <p>표준근로계약서를 앱에서 쓰고, 사장님과 알바생이 손가락으로 서명해요. 예전 계약서도 이력으로 남아요. 급여명세서는 PDF로 저장해서 바로 보내 줄 수 있어요.</p>
+      <div class="shot"><img src="landing/shot-contract.webp" width="780" height="385" alt="근로계약서 이력: 양측 서명 완료된 계약서" loading="lazy"></div>
+    </section>
+
+    <section>
+      <p class="eyebrow">한눈에</p>
+      <h2>이번 달 인건비가<br>얼마 나갈지 미리 보여요.</h2>
+      <p>직원별 시급, 근무 시간, 이번 달 급여가 한 표에 모이고, 맨 아래에 전체 지급 예정액이 나와요. 근무 기록은 엑셀(CSV)로도 한 번에 백업돼요.</p>
+      <div class="shot"><img src="landing/shot-staff.webp" width="780" height="795" alt="전체 알바생 월별 급여 표와 지급 예정액 합계" loading="lazy"></div>
+    </section>
+
+    <section>
+      <div class="story">
+        <p class="eyebrow">만든 사람</p>
+        <p>12년째 가게를 하고 있어요. 알바생 근무표는 종이에, 주휴수당은 계산기로, 계약서는 서류철에 따로 있었어요. 월말마다 맞는지 틀리는지 불안했어요.</p>
+        <p>그래서 올해 11월부터 틈틈이 직접 만들었어요. 개발자는 아니라서 아직 서툰 데가 있어요. 써 보시고 불편한 점을 알려 주시면 하나씩 고쳐 볼게요.</p>
+        <p class="sign">솔로운영 만든 사장 드림</p>
+      </div>
+    </section>
+
+    <section>
+      <h2>자주 묻는 것</h2>
+      <details>
+        <summary>정말 무료예요?</summary>
+        <p>베타 기간에는 모든 기능이 무료예요. 나중에 일부 기능은 구독으로 바뀔 수 있는데, 그때는 미리 알려 드릴게요.</p>
+      </details>
+      <details>
+        <summary>알바생도 앱을 깔아야 해요?</summary>
+        <p>아니요. 사장님도 알바생도 주소만 열면 돼요. 자주 쓴다면 브라우저 메뉴에서 ‘홈 화면에 추가’를 누르면 앱처럼 열려요.</p>
+      </details>
+      <details>
+        <summary>계산이 법적으로 정확한가요?</summary>
+        <p>근로기준법 기준(주휴수당, 연장·야간·휴일 가산)으로 계산하고, 앱 안에 적용 기준과 법령 링크를 넣어 두었어요. 다만 세금과 4대보험 공제는 아직 자동으로 계산하지 않고, 애매한 경우는 노무사님께 한 번 확인받으시길 권해요.</p>
+      </details>
+      <details>
+        <summary>매장 돈 관리도 같이 돼요?</summary>
+        <p>네, 같은 사람이 만든 가계부 <a href="https://craftburgers1.github.io/BUSINESS/">용돈냥이</a>가 따로 있어요. 매출, 지출, 이번 달 실제로 남은 돈을 보여 줘요.</p>
+      </details>
+    </section>
+  </main>
+
+  <div class="end">
+    <h2>이번 달 알바비,<br>한번 맞춰 보세요.</h2>
+    <a class="btn btn-main" href="./?demo">로그인 없이 둘러보기</a>
+  </div>
+
+  <footer>
+    <a href="./">이미 쓰고 있어요 · 바로 열기</a>
+  </footer>
+</div>
+</body>
+</html>
