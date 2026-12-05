@@ -1781,6 +1781,8 @@
                 stopRealtimeListeners();
                 currentUser = null;
                 if (!user) {
+                    // 소개 페이지(intro.html)에서 ?demo 로 들어오면 로그인 화면 대신 체험판을 바로 연다(로그인된 사람은 원래대로)
+                    if (/[?&]demo\b/.test(location.search)) { startStaffDemoMode(); return; }
                     showLoginOnly();
                     return;
                 }
