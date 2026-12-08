@@ -6781,6 +6781,7 @@ window.addEventListener('popstate', function (e) {
 let staffDiaryBlocked = false;
 (function () {
     // 다이어리 구독(사장님만). 저장 경로: users/{사장 uid}/staffDiary/{staffId}_{날짜}
+    // Firestore 규칙: match /users/{ownerId}/staffDiary/{d} { allow read, write: if request.auth != null && request.auth.uid == ownerId; }
     const __dayOrigInit = initRealtimeListeners;
     initRealtimeListeners = function () {
         const r = __dayOrigInit.apply(this, arguments);
@@ -6902,7 +6903,8 @@ function openAdminDayModal(dateStr) {
         if (isStaffDemoMode) { apply(); showDemoToast('체험판: 다이어리는 이 화면에만 잠깐 저장됩니다.'); return; }
         if (!currentUser || currentUser.role !== 'admin') return alert('관리자 권한이 필요합니다.');
         const ref = getDBRef('staffDiary').doc(key);
-        (text ? ref.set({ staffId, staffName: staff.name, date: dateStr, text, updatedAt: new Date().toISOString(), updatedBy: currentUser.name || '' }) : ref.delete())
+        // 사장 전용 메모: staffId 칸을 두지 않음(직원 '본인 기록 읽기' 규칙에 걸려 알바에게 읽히지 않게). 누구 것인지는 문서 이름에만
+        (text ? ref.set({ date: dateStr, text, updatedAt: new Date().toISOString(), updatedBy: currentUser.name || '' }) : ref.delete())
             .then(() => { apply(); if (text) alert('다이어리를 저장했습니다.'); })
             .catch(e => { console.error('다이어리 저장 오류:', e); alert(e && e.code === 'permission-denied' ? '다이어리 저장 권한이 없습니다. Firestore 보안 규칙에 staffDiary 경로를 허용해 주세요.' : '다이어리 저장 중 오류가 났습니다. 잠시 뒤 다시 시도해 주세요.'); });
     };
