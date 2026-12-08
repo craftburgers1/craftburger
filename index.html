@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>솔로운영 · 근태·급여·계약 관리</title>
-    <meta name="theme-color" content="#17243a">
+    <meta name="theme-color" content="#f4f1ec">
     <!-- PWA_INSTALL_V30: 홈 화면 추가 -->
     <link rel="manifest" href="manifest.json">
     <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -15,6 +15,10 @@
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="soloHolidays.js"></script>
+    <!-- SOLO_DESIGN_V48: 가계부(가게콕핏)와 같은 글꼴 -->
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400&family=Noto+Serif+KR:wght@300;400&display=swap">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
     <!-- FontAwesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     
@@ -126,16 +130,31 @@
 </head>
 <body class="bg-gray-100 min-h-screen text-gray-800 antialiased selection:bg-amber-500 selection:text-white flex flex-col justify-between">
 
+<!-- SOLO_DESIGN_V48: 콕냥(고글 쓴 고양이). <use href="#kok">로 재사용 -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="kok" viewBox="0 0 120 112">
+ <g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M84 98c14 4 24-4 20-14-2-5-7-6-10-3"/>
+  <path d="M42 80c-5 8-6 18 0 24h40c6-6 5-16 0-24"/>
+  <path d="M50 104v-6m24 6v-6"/>
+  <path d="M33 60c0-17 12-28 29-28s29 11 29 28c0 15-13 24-29 24S33 75 33 60z" style="fill:var(--kok-face,#f4f1ec)"/>
+  <path d="M38 46l-3-18 15 9m35 9l3-18-15 9"/>
+  <path d="M34 50c18-7 38-7 56 0"/>
+  <circle cx="51" cy="47" r="7.5" style="fill:#f7e9d2"/><circle cx="73" cy="47" r="7.5" style="fill:#f7e9d2"/>
+  <path d="M58.5 47h7"/><path d="M59 69q3 2.5 6 0"/>
+  <path d="M27 64l12 1m-12 5l12-2m58-4l-12 1m12 5l-12-2"/>
+  <path d="M43 82c12 6 26 6 38 0"/><path d="M76 84l10 9 3-11"/>
+ </g>
+ <circle cx="53" cy="62" r="2" fill="currentColor"/><circle cx="71" cy="62" r="2" fill="currentColor"/>
+ <path d="M43 82c12 6 26 6 38 0l-1 5c-12 5-24 5-36 0z" fill="#e7a17a" opacity=".85"/>
+</symbol></defs></svg>
+
     <div>
         <!-- Top Navigation Bar -->
         <nav class="bg-slate-900 text-white shadow-lg sticky top-0 z-50">
             <div class="max-w-6xl mx-auto px-4 py-3 flex justify-between items-center">
                 <div class="flex items-center space-x-2">
-                    <i class="fa-solid fa-users-gear text-amber-500 text-2xl"></i>
-                    <h1 class="text-lg sm:text-xl font-bold tracking-tight flex items-center gap-2">
-                        매장 관리 <span class="text-xs text-amber-400 font-normal hidden sm:inline">통합 시스템</span>
-                        <span class="bg-amber-500/20 text-amber-300 text-[10px] sm:text-xs font-medium px-2 py-0.5 rounded-full border border-amber-500/30">솔로운영</span>
-                    </h1>
+                    <h1 class="solo-wordmark">솔로운영 <small>근태관리</small></h1>
                 </div>
                 <div id="userInfoHeader" class="hidden flex items-center space-x-2 sm:space-x-3">
                     <!-- SOLO_WALLET_V31: ✦ 크레딧 칩 (사장님 로그인일 때만, 640px 이상. 폰은 대시보드 머리에 같은 칩) -->
@@ -164,14 +183,12 @@
             <!-- 1. LOGIN SECTION -->
             <div id="loginSection" class="bg-white rounded-2xl shadow-xl p-5 sm:p-8 max-w-md mx-auto my-6 sm:my-12 border border-gray-100">
                 <div class="text-center mb-5 sm:mb-6">
-                    <div class="inline-flex items-center justify-center w-14 h-14 sm:w-16 sm:h-16 bg-amber-100 text-amber-600 rounded-full mb-3">
-                        <i class="fa-solid fa-user-lock text-xl sm:text-2xl"></i>
-                    </div>
-                    <h2 class="text-xl sm:text-2xl font-bold text-gray-900">시스템 로그인</h2>
-                    <p class="text-xs sm:text-sm text-gray-500 mt-1">자영업 사장님 및 알바생 전용 관리 플랫폼</p>
+                    <svg class="kok solo-login-kok" viewBox="0 0 120 112" aria-hidden="true"><use href="#kok"/></svg>
+                    <h2 class="solo-login-title">오늘도 가게, 잘 돌아가고 있나요?</h2>
+                    <p class="solo-mono mt-2">사장님 · 알바생 로그인</p>
                 </div>
 
-                <div class="flex border-b border-gray-200 mb-5">
+                <div class="solo-seg flex mb-5">
                     <button id="tabStaffBtn" onclick="switchLoginTab('staff')" class="flex-1 py-2.5 text-center font-bold text-amber-600 border-b-2 border-amber-500 text-sm">
                         알바생 접속
                     </button>
@@ -215,8 +232,10 @@
                     </button>
                 </div>
                 <!-- USER_MANUAL_V26: 로그인 화면 사용설명서 버튼 -->
+                <div class="solo-login-more">
                 <button type="button" onclick="openUserManualModal()" class="mt-5 w-full flex items-center justify-center gap-2 bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 font-bold text-sm py-3 rounded-xl transition">📖 사용설명서 보기</button>
                 <button type="button" id="btnInstallAppLogin" onclick="openInstallAppModal()" class="mt-2 w-full flex items-center justify-center gap-2 bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-800 font-bold text-sm py-3 rounded-xl transition">📲 홈 화면 추가</button><!-- PWA_INSTALL_V30 -->
+                </div>
                 <!-- STAFF_DEMO_V27: 로그인 없이 둘러보기(체험판) -->
                 <button type="button" id="btnStaffDemoMode" onclick="startStaffDemoMode()" class="mt-3 w-full flex items-center justify-center gap-2 bg-white hover:bg-gray-50 border-2 border-dashed border-gray-300 text-gray-700 font-bold text-sm py-3 px-3 rounded-xl transition text-center leading-snug">👀 로그인 없이 먼저 둘러보기 (체험판)</button>
                 <p class="mt-2 text-[11px] text-gray-400 text-center leading-snug">체험판은 샘플 직원 2명 데이터로만 동작하며, 입력·수정한 내용은 저장되지 않습니다.</p>
@@ -224,6 +243,23 @@
 
             <!-- 2. STAFF DASHBOARD -->
             <div id="staffDashboard" class="hidden space-y-4 sm:space-y-6">
+                <!-- SOLO_DESIGN_V48: 오늘 카드(이미 계산된 값만 옮겨 적음) + 큰 출근·퇴근 버튼(입력칸만 채움, 저장은 기존 [근태 기록 제출하기]) -->
+                <div id="soloStaffToday" class="solo-today" style="--kok-face:#f4f1ec">
+                    <svg class="kok solo-kpi-kok" viewBox="0 0 120 112" aria-hidden="true"><use href="#kok"/></svg>
+                    <div class="solo-today-top">
+                        <h2 class="solo-today-hi">안녕하세요, <span id="soloStaffName"></span>님</h2>
+                        <span id="soloStaffContractPill" class="solo-pill is-none">계약서 없음</span>
+                    </div>
+                    <p id="soloStaffTodayStatus" class="solo-today-status">아직 출근 기록이 없어요</p>
+                    <div class="solo-today-grid">
+                        <div><p id="soloStaffHours" class="solo-kpi-num">0<small>시간</small> 0<small>분</small></p><p class="solo-kpi-cap">근무시간 · <span id="soloStaffPeriod"></span></p></div>
+                        <div><p id="soloStaffPay" class="solo-kpi-num">0<small>원</small></p><p class="solo-kpi-cap">예상 급여</p></div>
+                    </div>
+                </div>
+                <div id="soloStaffPunch" class="solo-punch">
+                    <button type="button" onclick="soloPunch('start')" class="solo-btn-primary">⏰ 출근</button>
+                    <button type="button" onclick="soloPunch('end')" class="solo-btn-secondary">🏁 퇴근</button>
+                </div>
                 <!-- STAFF_HOME_V34: 알바생 처음 화면 큰 단추 (누르면 그 기능만 보임) -->
                 <div id="staffHomeMenu" class="hidden grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
                     <button type="button" onclick="openStaffView('manual')" class="text-left bg-white hover:bg-amber-50 active:bg-amber-100 border border-gray-200 hover:border-amber-300 rounded-2xl shadow-sm p-3.5 sm:p-4 min-h-[88px] flex flex-col justify-center gap-1 transition"><span class="text-2xl leading-none">✅</span><span class="text-sm sm:text-base font-extrabold text-gray-900 leading-tight">근무 매뉴얼</span><span class="text-[11px] text-gray-500 leading-snug">오늘 할 일 체크리스트</span></button>
@@ -416,6 +452,7 @@
                             <input type="datetime-local" id="workEnd" onchange="calculateWorkDuration()" class="w-full border border-gray-300 rounded-xl p-2.5 text-xs sm:text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none">
                         </div>
                     </div>
+                    <p id="soloPunchNotice" class="hidden" role="status"></p>
                     <!-- V28_PATCH: 계약 근무시간으로 채우기(입력칸만 채움, 저장은 기존 [근태 기록 제출하기]) -->
                     <button type="button" onclick="fillStaffContractTimes()" class="mt-2 inline-flex items-center gap-1 text-[11px] font-bold text-amber-700 bg-amber-50 hover:bg-amber-100 border border-amber-200 rounded-lg px-3 py-1.5 transition"><i class="fa-solid fa-wand-magic-sparkles"></i>오늘 계약시간으로 채우기</button>
 
@@ -487,6 +524,53 @@
             <!-- 3. ADMIN DASHBOARD -->
             <div id="adminDashboard" class="hidden space-y-4 sm:space-y-6">
                 <div id="laborLawAnnualBanner" class="hidden rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900"><b>노동법 연례 점검이 필요합니다.</b> 노동법·계산 기준 메뉴에서 올해 개정사항과 시행일을 확인해 주세요. <button onclick="switchAdminTab('law')" class="ml-2 underline font-bold">점검하기</button></div>
+                <!-- SOLO_DESIGN_V48: 인건비 계기판(예전 머리 카드를 정리). 숫자는 renderAdminDashboard()가 이미 계산한 값만 넣음 -->
+                <div id="soloKpiCard" class="solo-kpi">
+                    <svg class="kok solo-kpi-kok" viewBox="0 0 120 112" aria-hidden="true"><use href="#kok"/></svg>
+                    <div class="solo-kpi-top">
+                        <span class="solo-kpi-label"><span id="soloKpiMonthLabel"></span> · 인건비 계기판</span>
+                        <span id="soloKpiModePill" class="solo-pill">실데이터</span>
+                    </div>
+                    <h2 class="solo-kpi-title">얼마 나가는지 한눈에</h2>
+                    <div class="solo-kpi-grid">
+                        <div><p id="soloKpiMonthPay" class="solo-kpi-num">0<small>원</small></p><p class="solo-kpi-cap">인건비</p></div>
+                        <div><p id="soloKpiMonthHours" class="solo-kpi-num">0<small>시간</small> 0<small>분</small></p><p class="solo-kpi-cap">근무시간</p></div>
+                        <div><p id="soloKpiTodayStaff" class="solo-kpi-num">0<small>명</small></p><p class="solo-kpi-cap">오늘 근무</p></div>
+                    </div>
+                    <p id="soloKpiSub" class="solo-kpi-sub"></p>
+                    <div class="solo-kpi-tools">
+                            <button type="button" onclick="openUserManualModal()" class="inline-flex items-center gap-1 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-300 text-[11px] sm:text-xs font-bold px-2.5 py-1 rounded-lg transition">📖 사용설명서</button>
+                            <button type="button" id="btnInstallAppAdmin" onclick="openInstallAppModal()" class="inline-flex items-center gap-1 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sky-300 text-[11px] sm:text-xs font-bold px-2.5 py-1 rounded-lg transition">📲 홈 화면 추가</button><!-- PWA_INSTALL_V30 -->
+                            <!-- SOLO_WALLET_V31: 폰용 ✦ 크레딧 칩(640px 이상에서는 상단 메뉴줄 칩을 씀) -->
+                            <span id="soloWalletChipWrapM" class="hidden items-center sm:hidden">
+                                <button type="button" id="soloWalletChipM" onclick="soloWalletChipClick()" class="hidden items-center gap-1 whitespace-nowrap bg-slate-800 hover:bg-slate-700 border border-amber-500/40 text-amber-300 text-[11px] font-bold px-2.5 py-1 rounded-lg transition" title="크레딧 안내 · 길게 누르면 연결 해제">✦ <span id="soloWalletBalanceM">0</span></button>
+                                <button type="button" id="soloWalletConnectBtnM" onclick="soloWalletConnect()" class="hidden items-center gap-1 whitespace-nowrap bg-slate-800 hover:bg-slate-700 border border-amber-500/40 text-amber-300 text-[11px] font-bold px-2.5 py-1 rounded-lg transition">✦ 크레딧 연결</button>
+                            </span>
+                        <div class="solo-month">
+                            <label for="adminMonthPicker">조회 월</label>
+                            <input type="month" id="adminMonthPicker" onchange="renderAdminDashboard()" class="bg-slate-800 border border-slate-700 text-white text-xs rounded-lg p-1.5 focus:outline-none">
+                        </div>
+                    </div>
+                    <details class="solo-kpi-code">
+                        <summary>우리 매장 코드 보기</summary>
+                        <div class="solo-kpi-code-body">
+                            <span>우리 매장 알바 전용 코드: <strong id="adminStoreCodeText" class="select-all"></strong></span>
+                            <button onclick="copyStoreCode()"><i class="fa-regular fa-copy mr-1"></i>코드 복사</button>
+                        </div>
+                    </details>
+                </div>
+                <!-- SOLO_DESIGN_V48: 자주 쓰는 일 4가지(기존 핸들러 그대로 호출) -->
+                <div id="soloAdminActions" class="solo-actions">
+                    <button type="button" onclick="openAddStaffModal()" class="solo-action"><span class="solo-action-ic"><i class="fa-solid fa-user-plus"></i></span><span class="solo-action-t">신규 직원 등록</span><span class="solo-action-s">등록하고 계약서까지</span></button>
+                    <button type="button" onclick="openAdminView('list')" class="solo-action"><span class="solo-action-ic"><i class="fa-solid fa-file-signature"></i></span><span class="solo-action-t">근로계약서 작성</span><span class="solo-action-s">직원 고르고 서명까지</span></button>
+                    <button type="button" onclick="openAdminView('entry')" class="solo-action"><span class="solo-action-ic"><i class="fa-solid fa-clock"></i></span><span class="solo-action-t">출퇴근 기록</span><span class="solo-action-s">대신 넣어 주기</span></button>
+                    <button type="button" onclick="openAdminView('calendar')" class="solo-action"><span class="solo-action-ic"><i class="fa-solid fa-wallet"></i></span><span class="solo-action-t">급여 정산</span><span class="solo-action-s">이번 달 명세서</span></button>
+                </div>
+                <!-- 오늘 근무 예정·계약 중 직원(이름 목록). 숫자는 계기판에도 같은 값이 들어감 -->
+                <div class="solo-snap">
+                    <p><span class="solo-mono">오늘 근무</span><strong id="adminTodayScheduledCount">0명</strong><span id="adminTodayScheduledNames">예정자 없음</span><span id="adminTodayWeekdayLabel" class="solo-mono">등록된 정기 근무요일 기준</span></p>
+                    <p><span class="solo-mono">계약 중</span><strong id="adminActiveContractCount">0명</strong><span class="solo-mono">서명 완료 및 계약기간 유효 기준</span></p>
+                </div>
                 <!-- ADMIN_HOME_V33: 처음 화면 큰 단추 (누르면 그 기능만 보임) -->
                 <div id="adminHomeMenu" class="hidden grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
                     <button type="button" onclick="openAdminView('all')" class="text-left bg-white hover:bg-amber-50 active:bg-amber-100 border border-gray-200 hover:border-amber-300 rounded-2xl shadow-sm p-3.5 sm:p-4 min-h-[88px] flex flex-col justify-center gap-1 transition"><span class="text-2xl leading-none">📊</span><span class="text-sm sm:text-base font-extrabold text-gray-900 leading-tight">전체 보기</span><span class="text-[11px] text-gray-500 leading-snug">예전처럼 한 화면에 모두</span></button>
@@ -505,44 +589,6 @@
                         <strong id="adminHomeBarTitle" class="text-sm sm:text-base font-bold truncate"></strong>
                     </div>
                     <div id="adminHomeBarMonthSlot"></div>
-                </div>
-
-                <!-- Header, Store Code & Month Filter -->
-                <div class="bg-slate-900 text-white rounded-2xl p-4 sm:p-6 shadow-md space-y-3">
-                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b border-slate-800 pb-3">
-                        <div>
-                            <h2 class="text-lg sm:text-xl font-bold">사장님 전용 통합 대시보드</h2>
-                            <p class="text-[11px] sm:text-xs text-gray-400 mt-0.5">독립 매장 전용 데이터 영역입니다.</p>
-                            <button type="button" onclick="openUserManualModal()" class="mt-2 inline-flex items-center gap-1 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-300 text-[11px] sm:text-xs font-bold px-2.5 py-1 rounded-lg transition">📖 사용설명서</button>
-                            <button type="button" id="btnInstallAppAdmin" onclick="openInstallAppModal()" class="mt-2 ml-1 inline-flex items-center gap-1 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sky-300 text-[11px] sm:text-xs font-bold px-2.5 py-1 rounded-lg transition">📲 홈 화면 추가</button><!-- PWA_INSTALL_V30 -->
-                            <!-- SOLO_WALLET_V31: 폰용 ✦ 크레딧 칩(640px 이상에서는 상단 메뉴줄 칩을 씀) -->
-                            <span id="soloWalletChipWrapM" class="hidden items-center sm:hidden">
-                                <button type="button" id="soloWalletChipM" onclick="soloWalletChipClick()" class="hidden mt-2 ml-1 items-center gap-1 whitespace-nowrap bg-slate-800 hover:bg-slate-700 border border-amber-500/40 text-amber-300 text-[11px] font-bold px-2.5 py-1 rounded-lg transition" title="크레딧 안내 · 길게 누르면 연결 해제">✦ <span id="soloWalletBalanceM">0</span></button>
-                                <button type="button" id="soloWalletConnectBtnM" onclick="soloWalletConnect()" class="hidden mt-2 ml-1 items-center gap-1 whitespace-nowrap bg-slate-800 hover:bg-slate-700 border border-amber-500/40 text-amber-300 text-[11px] font-bold px-2.5 py-1 rounded-lg transition">✦ 크레딧 연결</button>
-                            </span>
-                        </div>
-                        <div class="flex items-center space-x-2 self-end sm:self-auto">
-                            <label class="text-xs text-gray-300">조회 월:</label>
-                            <input type="month" id="adminMonthPicker" onchange="renderAdminDashboard()" class="bg-slate-800 border border-slate-700 text-white text-xs rounded-lg p-1.5 focus:outline-none">
-                        </div>
-                    </div>
-
-                    <!-- STORE CODE BANNER -->
-                    <div class="bg-amber-500/15 border border-amber-500/30 rounded-xl p-3 flex items-center justify-between flex-wrap gap-2 text-xs">
-                        <div class="flex items-center space-x-2">
-                            <i class="fa-solid fa-key text-amber-400 text-base"></i>
-                            <span>우리 매장 알바 전용 코드: <strong id="adminStoreCodeText" class="text-amber-300 font-extrabold select-all"></strong></span>
-                        </div>
-                        <button onclick="copyStoreCode()" class="bg-amber-500 hover:bg-amber-600 text-slate-900 font-bold px-3 py-1 rounded-lg transition text-[11px]">
-                            <i class="fa-regular fa-copy mr-1"></i>코드 복사
-                        </button>
-                    </div>
-                </div>
-
-                <!-- STAFFING SNAPSHOT -->
-                <div class="grid grid-cols-2 gap-3">
-                    <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-4"><div class="flex items-center justify-between"><span class="text-xs text-gray-500 font-semibold">현재 계약 중인 직원</span><i class="fa-solid fa-file-signature text-blue-500"></i></div><div class="mt-2"><strong id="adminActiveContractCount" class="text-2xl font-extrabold text-gray-900">0명</strong></div><p class="text-[10px] text-gray-400 mt-1">서명 완료 및 계약기간 유효 기준</p></div>
-                    <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-4"><div class="flex items-center justify-between"><span class="text-xs text-gray-500 font-semibold">오늘 근무 예정</span><i class="fa-solid fa-calendar-day text-emerald-500"></i></div><div class="mt-2"><strong id="adminTodayScheduledCount" class="text-2xl font-extrabold text-gray-900">0명</strong></div><p id="adminTodayScheduledNames" class="text-xs text-gray-600 font-semibold mt-1 leading-relaxed break-words">예정자 없음</p><p id="adminTodayWeekdayLabel" class="text-[10px] text-gray-400 mt-1">등록된 정기 근무요일 기준</p></div>
                 </div>
 
                 <!-- ADMIN SUB-TAB NAVIGATION -->
@@ -2562,6 +2608,7 @@
                 btnEl.className = "bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-2 rounded-lg shadow transition whitespace-nowrap";
                 btnEl.classList.remove('hidden');
             }
+            renderSoloStaffToday();
         }
 
         function openStaffContractModal() {
@@ -2894,6 +2941,7 @@
             renderStaffCalendar(selectedMonth, monthRecordsMap);
             renderManualLists();
             renderStaffLeavePanel();
+            renderSoloStaffToday();
 
             const tableBody = document.getElementById('staffAttendanceTable');
             tableBody.innerHTML = '';
@@ -3305,6 +3353,7 @@
             staffTable.innerHTML = '';
 
             let overallPaySum = 0;
+            let overallMinutes = 0; // SOLO_DESIGN_V48: 계기판용 합계(아래에서 이미 구하는 값의 합)
 
             staffList.forEach(staff => {
                 const effectiveTerms = getStaffEffectiveTerms(staff);
@@ -3324,6 +3373,7 @@
                 const staffTotalPay = staffBasePay + staffExtraPay + weeklyAllowance;
 
                 overallPaySum += staffTotalPay;
+                overallMinutes += staffMinutes;
 
                 const contract = getLatestStaffContract(staff.id, false);
                 let contractBtnHtml = '';
@@ -3368,8 +3418,80 @@
 
             document.getElementById('adminTotalMonthPay').textContent = `${overallPaySum.toLocaleString()}원`;
             renderStaffingSnapshot();
+            renderSoloKpi(overallPaySum, overallMinutes);
             renderAdminStaffCalendar();
             renderAdminManualEditor();
+        }
+
+        /* ===== SOLO_DESIGN_V48: 계기판·오늘 카드 — 이미 계산된 값을 옮겨 적기만 함(새 계산 없음) ===== */
+        function soloSetHtml(id, html) {
+            const el = document.getElementById(id);
+            if (el) { el.innerHTML = html; el.classList.toggle('is-long', el.textContent.length > 9); }
+        }
+        function renderSoloKpi(paySum, minutes) {
+            const ym = String(document.getElementById('adminMonthPicker').value || '').split('-');
+            soloSetHtml('soloKpiMonthLabel', ym.length === 2 ? `${Number(ym[0])}년 ${Number(ym[1])}월` : '조회 월');
+            soloSetHtml('soloKpiMonthPay', `${Math.round(paySum).toLocaleString()}<small>원</small>`);
+            soloSetHtml('soloKpiMonthHours', `${Math.floor(minutes / 60)}<small>시간</small> ${minutes % 60}<small>분</small>`);
+            const count = id => parseInt(document.getElementById(id).textContent, 10) || 0;   // renderStaffingSnapshot()이 방금 채운 값
+            soloSetHtml('soloKpiTodayStaff', `${count('adminTodayScheduledCount')}<small>명</small>`);
+            soloSetHtml('soloKpiSub', `계약 중 직원 ${count('adminActiveContractCount')}명`);
+            const pill = document.getElementById('soloKpiModePill');
+            pill.textContent = isStaffDemoMode ? '체험판' : '실데이터';
+            pill.classList.toggle('is-demo', isStaffDemoMode);
+        }
+        function soloPunchKey() { return 'solo_punch_start_' + currentUser.id; }
+        // [⏰ 출근]으로 넣어 둔 시각(이 기기에만 보관). 오늘·어제 것만 씀
+        function soloPunchDraft() {
+            let v = '';
+            try { v = localStorage.getItem(soloPunchKey()) || ''; } catch (_) {}
+            const today = getKstDateKey();
+            return /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(v) && (v.startsWith(today) || v.startsWith(kstShiftDateKey(today, -1))) ? v : '';
+        }
+        function renderSoloStaffToday() {
+            if (!currentUser || currentUser.role !== 'staff' || !document.getElementById('soloStaffToday')) return;
+            document.getElementById('soloStaffName').textContent = currentUser.name;
+            const text = id => document.getElementById(id).textContent;
+            const hm = text('staffTotalHoursDisplay').match(/(\d+)시간\s*(\d+)분/) || [0, 0, 0];
+            soloSetHtml('soloStaffHours', `${hm[1]}<small>시간</small> ${hm[2]}<small>분</small>`);
+            soloSetHtml('soloStaffPay', `${(parseInt(text('staffTotalPayDisplay').replace(/[^0-9-]/g, ''), 10) || 0).toLocaleString()}<small>원</small>`);
+            const md = id => String(document.getElementById(id).value || '').slice(5).replace('-', '.');
+            document.getElementById('soloStaffPeriod').textContent = `${md('staffSettlementStart')}~${md('staffSettlementEnd')}`;
+            const contract = getLatestStaffContract(currentUser.id, false);
+            const pill = document.getElementById('soloStaffContractPill');
+            pill.textContent = !contract ? '계약서 없음' : contract.isStaffSigned ? '서명 완료' : '서명 필요';
+            pill.className = 'solo-pill' + (!contract ? ' is-none' : contract.isStaffSigned ? '' : ' is-need');
+            const today = getKstDateKey(), clock = v => String(v || '').slice(11, 16);
+            const recs = attendanceList.filter(r => r.staffId === currentUser.id && String(r.startTime || '').startsWith(today))
+                .sort((a, b) => String(a.startTime).localeCompare(String(b.startTime)));
+            const draft = soloPunchDraft();
+            if (recs.length && draft) { try { localStorage.removeItem(soloPunchKey()); } catch (_) {} }   // 제출이 끝났으면 넣어 둔 출근 시각은 지움
+            const last = recs[recs.length - 1];
+            document.getElementById('soloStaffTodayStatus').textContent = recs.length
+                ? (last.endTime ? `출근 ${clock(recs[0].startTime)} · 퇴근 ${clock(last.endTime)}` : `근무 중 · ${clock(recs[0].startTime)} 출근`)
+                : (draft ? `근무 중 · ${clock(draft)} 출근 (아직 제출 전)` : '아직 출근 기록이 없어요');
+        }
+        // 큰 [⏰ 출근]·[🏁 퇴근]: 입력칸에 지금 시각(한국시간)만 채움. 저장은 기존 [근태 기록 제출하기]
+        function soloPunch(kind) {
+            if (!currentUser || currentUser.role !== 'staff') return;
+            const k = getKstParts(), p2 = n => String(n).padStart(2, '0');
+            const now = `${k.dateKey}T${p2(k.hour)}:${p2(k.minute)}`;
+            openStaffView('entry');
+            const startEl = document.getElementById('workStart'), endEl = document.getElementById('workEnd');
+            if (kind === 'start') {
+                startEl.value = now;
+                try { localStorage.setItem(soloPunchKey(), now); } catch (_) {}
+            } else {
+                endEl.value = now;
+                if (!startEl.value) startEl.value = soloPunchDraft();   // 출근 때 눌러 둔 시각을 같이 채움
+            }
+            calculateWorkDuration();
+            const notice = document.getElementById('soloPunchNotice');
+            notice.textContent = kind === 'start'
+                ? '출근 시각을 넣었어요. 퇴근할 때 [🏁 퇴근]을 누른 뒤 [근태 기록 제출하기]를 눌러 주세요.'
+                : (startEl.value ? '퇴근 시각을 넣었어요. 맞으면 [근태 기록 제출하기]를 눌러 주세요.' : '퇴근 시각을 넣었어요. 출근 일시도 넣은 뒤 [근태 기록 제출하기]를 눌러 주세요.');
+            notice.classList.remove('hidden');
+            renderSoloStaffToday();
         }
 
         function selectAdminStaffForSettlement(staffId) {
@@ -6639,7 +6761,7 @@ window.addEventListener('popstate', function (e) {
     if (document.getElementById('v35Skin')) return;
     // 쿠팡 파트너스 구역은 표시해 두고 디자인을 입히지 않는다
     document.querySelectorAll('script[src*="ads-partners.coupang.com"]').forEach(s => { const w = s.closest('.rounded-2xl') || s.parentElement; if (w) w.setAttribute('data-sk-skip', '1'); });
-    const css = document.createElement('style'); css.id = 'v35Skin'; css.textContent = "body.sk{background:#F2F4F6!important;--app-shadow:none;--app-line:transparent}.sk .bg-amber-500:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){background-color:#3182F6!important;color:#fff!important}.sk .bg-amber-600:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){background-color:#3182F6!important;color:#fff!important}.sk .bg-amber-400:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){background-color:#3182F6!important;color:#fff!important}.sk .hover\\:bg-amber-600:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)):hover{background-color:#1B64DA!important}.sk .hover\\:bg-amber-500:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)):hover{background-color:#1B64DA!important}.sk .active\\:bg-amber-100:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)):active{background-color:#E8F3FF!important}.sk .bg-amber-50:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){background-color:#F0F6FF!important}.sk .bg-amber-100:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){background-color:#E8F3FF!important}.sk .hover\\:bg-amber-50:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)):hover{background-color:#F7F8FA!important}.sk .hover\\:bg-amber-100:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)):hover{background-color:#DCEBFF!important}.sk .text-amber-500:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){color:#3182F6!important}.sk .text-amber-600:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){color:#3182F6!important}.sk .text-amber-700:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){color:#1B64DA!important}.sk .text-amber-800:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){color:#1B64DA!important}.sk .text-amber-900:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){color:#1B64DA!important}.sk .hover\\:text-amber-600:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)):hover{color:#1B64DA!important}.sk .hover\\:text-amber-700:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)):hover{color:#1B64DA!important}.sk .border-amber-100:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){border-color:transparent!important}.sk .border-amber-200:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){border-color:transparent!important}.sk .border-amber-300:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){border-color:#C9E2FF!important}.sk .border-amber-400:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){border-color:#3182F6!important}.sk .border-amber-500:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){border-color:#3182F6!important}.sk .hover\\:border-amber-300:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)):hover{border-color:transparent!important}.sk .focus\\:ring-amber-500:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)):focus{--tw-ring-color:#3182F6!important}.sk .focus\\:border-amber-500:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)):focus{border-color:#3182F6!important}.sk .ring-amber-500:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){--tw-ring-color:#3182F6!important}.sk .accent-amber-500:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){accent-color:#3182F6!important}.sk .accent-amber-600:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){accent-color:#3182F6!important}.sk .bg-white.shadow-sm:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){box-shadow:none!important}.sk .bg-white.shadow:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){box-shadow:none!important}.sk .bg-white.shadow-md:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){box-shadow:none!important}.sk .bg-white.shadow-lg:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){box-shadow:none!important}.sk .bg-white.shadow-xl:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){box-shadow:none!important}.sk div.bg-white.border.border-gray-100:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){border-color:transparent!important}.sk div.bg-white.border.border-gray-200:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){border-color:transparent!important}.sk button.bg-white.border:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){background-color:#F2F4F6!important;border-color:transparent!important}.sk button.bg-gray-900:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){background-color:#3182F6!important;color:#fff!important}.sk button.bg-gray-800:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){background-color:#3182F6!important;color:#fff!important}.sk input:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *))\\:focus{border-color:#3182F6!important;box-shadow:0 0 0 3px rgba(49,130,246,.15)!important}.sk select:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *))\\:focus{border-color:#3182F6!important;box-shadow:0 0 0 3px rgba(49,130,246,.15)!important}.sk textarea:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *))\\:focus{border-color:#3182F6!important;box-shadow:0 0 0 3px rgba(49,130,246,.15)!important}.sk button.bg-slate-900:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){background-color:#3182F6!important;color:#fff!important}.sk button.bg-slate-800:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){background-color:#3182F6!important;color:#fff!important}.sk div.bg-white.rounded-2xl:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){border-radius:22px!important}.sk div.bg-white.rounded-xl:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){border-radius:20px!important}.sk nav.bg-slate-900{background:rgba(255,255,255,.94)!important;color:#191F28!important;box-shadow:none!important;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}.sk nav .fa-users-gear{color:#3182F6!important}.sk nav h1>span.text-amber-400{color:#8B95A1!important}.sk nav h1>span[class*=\"bg-amber-500\"]{background:#E8F3FF!important;color:#1B64DA!important;border-color:transparent!important}.sk nav #loggedInBadge{background:#E8F3FF!important;color:#1B64DA!important}.sk nav.bg-slate-900 button{background:#F2F4F6!important;color:#4E5968!important;border-color:transparent!important;border-radius:10px!important}.sk nav #soloWalletChip,.sk nav #soloWalletConnectBtn{border-radius:999px!important}.sk #adminHomeBar,.sk #staffHomeBar{background:rgba(242,244,246,.95)!important;color:#191F28!important;box-shadow:none!important;border-radius:0!important;padding-left:0!important;padding-right:0!important}.sk #adminHomeBar>div>button,.sk #staffHomeBar>button{background:#fff!important;color:#333D4B!important;font-weight:700!important;border-radius:12px!important;min-height:44px}.sk #adminHomeBarTitle,.sk #staffHomeBarTitle{font-size:17px!important;font-weight:800!important;color:#191F28!important}.sk #adminDashboard #adminHomeMenu,.sk #staffDashboard #staffHomeMenu{grid-template-columns:minmax(0,1fr)!important;gap:0!important;background:#fff;border-radius:24px;padding:6px 0;overflow:hidden}body.sk.sk #adminDashboard div[data-sk=\"dash\"],body.sk.sk #staffDashboard div[data-sk=\"dash\"]{background:#fff!important;color:#191F28!important;box-shadow:none!important}body.sk.sk #adminDashboard [data-sk=\"dash\"] .border-slate-800,body.sk.sk #staffDashboard [data-sk=\"dash\"] .border-slate-800,body.sk.sk #adminDashboard [data-sk=\"dash\"] .border-slate-700,body.sk.sk #staffDashboard [data-sk=\"dash\"] .border-slate-700{border-color:#F2F4F6!important}body.sk.sk #adminDashboard [data-sk=\"dash\"] .text-white,body.sk.sk #staffDashboard [data-sk=\"dash\"] .text-white{color:#191F28!important}body.sk.sk #adminDashboard [data-sk=\"dash\"] .text-gray-300,body.sk.sk #staffDashboard [data-sk=\"dash\"] .text-gray-300,body.sk.sk #adminDashboard [data-sk=\"dash\"] .text-gray-400,body.sk.sk #staffDashboard [data-sk=\"dash\"] .text-gray-400,body.sk.sk #adminDashboard [data-sk=\"dash\"] .text-slate-300,body.sk.sk #staffDashboard [data-sk=\"dash\"] .text-slate-300,body.sk.sk #adminDashboard [data-sk=\"dash\"] .text-slate-400,body.sk.sk #staffDashboard [data-sk=\"dash\"] .text-slate-400{color:#8B95A1!important}body.sk.sk #adminDashboard [data-sk=\"dash\"] .text-amber-300,body.sk.sk #staffDashboard [data-sk=\"dash\"] .text-amber-300,body.sk.sk #adminDashboard [data-sk=\"dash\"] .text-amber-400,body.sk.sk #staffDashboard [data-sk=\"dash\"] .text-amber-400{color:#1B64DA!important}body.sk.sk #adminDashboard [data-sk=\"dash\"] button:not(.bg-amber-500):not(.bg-amber-600),body.sk.sk #staffDashboard [data-sk=\"dash\"] button:not(.bg-amber-500):not(.bg-amber-600){background:#F2F4F6!important;border-color:transparent!important;color:#4E5968!important}body.sk.sk #adminDashboard [data-sk=\"dash\"] input,body.sk.sk #staffDashboard [data-sk=\"dash\"] input,body.sk.sk #adminDashboard [data-sk=\"dash\"] select,body.sk.sk #staffDashboard [data-sk=\"dash\"] select{background:#F2F4F6!important;border-color:transparent!important;color:#191F28!important}body.sk.sk #adminDashboard [data-sk=\"dash\"] div[class*=\"bg-amber-500/\"],body.sk.sk #staffDashboard [data-sk=\"dash\"] div[class*=\"bg-amber-500/\"]{background:#F0F6FF!important;border-color:transparent!important}.sk #adminHomeMenu>*,.sk #staffHomeMenu>*{display:grid!important;grid-template-columns:40px minmax(0,1fr) auto;column-gap:14px;row-gap:1px;align-items:center;width:100%;min-height:66px!important;padding:10px 20px!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:transparent!important;text-align:left}.sk #adminHomeMenu>.hidden,.sk #staffHomeMenu>.hidden{display:none!important}.sk #adminHomeMenu>*:active,.sk #staffHomeMenu>*:active{background:#F7F8FA!important}.sk #adminHomeMenu .sk-ic,.sk #staffHomeMenu .sk-ic{grid-column:1;grid-row:1/3;width:40px;height:40px;border-radius:13px;background:#F2F4F6;color:#4E5968;display:flex;align-items:center;justify-content:center;font-size:16px}.sk #adminHomeMenu>*>span:nth-child(2),.sk #staffHomeMenu>*>span:nth-child(2){grid-column:2;grid-row:1;align-self:end;font-size:16px!important;font-weight:600!important;color:#191F28!important}.sk #adminHomeMenu>*>span:nth-child(3),.sk #staffHomeMenu>*>span:nth-child(3){grid-column:2;grid-row:2;align-self:start;font-size:13px!important;color:#8B95A1!important}.sk #adminHomeMenu>*::after,.sk #staffHomeMenu>*::after{content:\"\";grid-column:3;grid-row:1/3;width:8px;height:8px;border-right:2px solid #D1D6DB;border-top:2px solid #D1D6DB;transform:rotate(45deg);margin-right:4px}body.sk.sk #staffDashboard button.bg-slate-900,body.sk.sk #adminDashboard button.bg-slate-900,body.sk.sk #staffDashboard button.bg-slate-800,body.sk.sk #adminDashboard button.bg-slate-800{background:#3182F6!important;color:#fff!important}.sk #loginSection{border:0!important;box-shadow:none!important;border-radius:24px!important}.sk .fixed.inset-0>div.bg-white{border-radius:24px}"; document.head.appendChild(css); document.body.classList.add('sk');
+    const css = document.createElement('style'); css.id = 'v35Skin'; css.textContent = "body.sk{background:#f4f1ec!important;--app-shadow:none;--app-line:transparent}.sk .bg-amber-500:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){background-color:#1e1c18!important;color:#fff!important}.sk .bg-amber-600:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){background-color:#1e1c18!important;color:#fff!important}.sk .bg-amber-400:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){background-color:#1e1c18!important;color:#fff!important}.sk .hover\\:bg-amber-600:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)):hover{background-color:#2c2a25!important}.sk .hover\\:bg-amber-500:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)):hover{background-color:#2c2a25!important}.sk .active\\:bg-amber-100:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)):active{background-color:#f7e9d2!important}.sk .bg-amber-50:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){background-color:#f6efe3!important}.sk .bg-amber-100:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){background-color:#f7e9d2!important}.sk .hover\\:bg-amber-50:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)):hover{background-color:#f1eee8!important}.sk .hover\\:bg-amber-100:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)):hover{background-color:#efdcc0!important}.sk .text-amber-500:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){color:#8a6d3f!important}.sk .text-amber-600:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){color:#8a6d3f!important}.sk .text-amber-700:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){color:#6f5a36!important}.sk .text-amber-800:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){color:#6f5a36!important}.sk .text-amber-900:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){color:#6f5a36!important}.sk .hover\\:text-amber-600:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)):hover{color:#6f5a36!important}.sk .hover\\:text-amber-700:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)):hover{color:#6f5a36!important}.sk .border-amber-100:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){border-color:transparent!important}.sk .border-amber-200:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){border-color:transparent!important}.sk .border-amber-300:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){border-color:#ddd9d1!important}.sk .border-amber-400:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){border-color:#b89a6a!important}.sk .border-amber-500:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){border-color:#b89a6a!important}.sk .hover\\:border-amber-300:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)):hover{border-color:transparent!important}.sk .focus\\:ring-amber-500:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)):focus{--tw-ring-color:#b89a6a!important}.sk .focus\\:border-amber-500:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)):focus{border-color:#b89a6a!important}.sk .ring-amber-500:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){--tw-ring-color:#b89a6a!important}.sk .accent-amber-500:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){accent-color:#1e1c18!important}.sk .accent-amber-600:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){accent-color:#1e1c18!important}.sk .bg-white.shadow-sm:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){box-shadow:none!important}.sk .bg-white.shadow:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){box-shadow:none!important}.sk .bg-white.shadow-md:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){box-shadow:none!important}.sk .bg-white.shadow-lg:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){box-shadow:none!important}.sk .bg-white.shadow-xl:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){box-shadow:none!important}.sk div.bg-white.border.border-gray-100:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){border-color:transparent!important}.sk div.bg-white.border.border-gray-200:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){border-color:transparent!important}.sk button.bg-white.border:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){background-color:#eae6df!important;border-color:transparent!important}.sk button.bg-gray-900:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){background-color:#1e1c18!important;color:#fff!important}.sk button.bg-gray-800:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){background-color:#1e1c18!important;color:#fff!important}.sk input:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *))\\:focus{border-color:#b89a6a!important;box-shadow:0 0 0 3px rgba(184,154,106,.28)!important}.sk select:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *))\\:focus{border-color:#b89a6a!important;box-shadow:0 0 0 3px rgba(184,154,106,.28)!important}.sk textarea:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *))\\:focus{border-color:#b89a6a!important;box-shadow:0 0 0 3px rgba(184,154,106,.28)!important}.sk button.bg-slate-900:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){background-color:#1e1c18!important;color:#fff!important}.sk button.bg-slate-800:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){background-color:#1e1c18!important;color:#fff!important}.sk div.bg-white.rounded-2xl:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){border-radius:22px!important}.sk div.bg-white.rounded-xl:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){border-radius:20px!important}.sk nav.bg-slate-900{background:rgba(244,241,236,.94)!important;color:#1e1c18!important;box-shadow:none!important;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}.sk nav .fa-users-gear{color:#8a6d3f!important}.sk nav h1>span.text-amber-400{color:#8a857c!important}.sk nav h1>span[class*=\"bg-amber-500\"]{background:#f7e9d2!important;color:#6f5a36!important;border-color:transparent!important}.sk nav #loggedInBadge{background:#f7e9d2!important;color:#6f5a36!important}.sk nav.bg-slate-900 button{background:#eae6df!important;color:#5c574f!important;border-color:transparent!important;border-radius:10px!important}.sk nav #soloWalletChip,.sk nav #soloWalletConnectBtn{border-radius:999px!important}.sk #adminHomeBar,.sk #staffHomeBar{background:rgba(244,241,236,.95)!important;color:#1e1c18!important;box-shadow:none!important;border-radius:0!important;padding-left:0!important;padding-right:0!important}.sk #adminHomeBar>div>button,.sk #staffHomeBar>button{background:#fff!important;color:#1e1c18!important;font-weight:700!important;border-radius:12px!important;min-height:44px}.sk #adminHomeBarTitle,.sk #staffHomeBarTitle{font-size:17px!important;font-weight:800!important;color:#1e1c18!important}.sk #adminDashboard #adminHomeMenu,.sk #staffDashboard #staffHomeMenu{grid-template-columns:minmax(0,1fr)!important;gap:0!important;background:#fff;border-radius:24px;padding:6px 0;overflow:hidden}body.sk.sk #adminDashboard div[data-sk=\"dash\"],body.sk.sk #staffDashboard div[data-sk=\"dash\"]{background:#fff!important;color:#1e1c18!important;box-shadow:none!important}body.sk.sk #adminDashboard [data-sk=\"dash\"] .border-slate-800,body.sk.sk #staffDashboard [data-sk=\"dash\"] .border-slate-800,body.sk.sk #adminDashboard [data-sk=\"dash\"] .border-slate-700,body.sk.sk #staffDashboard [data-sk=\"dash\"] .border-slate-700{border-color:#e3e0d9!important}body.sk.sk #adminDashboard [data-sk=\"dash\"] .text-white,body.sk.sk #staffDashboard [data-sk=\"dash\"] .text-white{color:#1e1c18!important}body.sk.sk #adminDashboard [data-sk=\"dash\"] .text-gray-300,body.sk.sk #staffDashboard [data-sk=\"dash\"] .text-gray-300,body.sk.sk #adminDashboard [data-sk=\"dash\"] .text-gray-400,body.sk.sk #staffDashboard [data-sk=\"dash\"] .text-gray-400,body.sk.sk #adminDashboard [data-sk=\"dash\"] .text-slate-300,body.sk.sk #staffDashboard [data-sk=\"dash\"] .text-slate-300,body.sk.sk #adminDashboard [data-sk=\"dash\"] .text-slate-400,body.sk.sk #staffDashboard [data-sk=\"dash\"] .text-slate-400{color:#8a857c!important}body.sk.sk #adminDashboard [data-sk=\"dash\"] .text-amber-300,body.sk.sk #staffDashboard [data-sk=\"dash\"] .text-amber-300,body.sk.sk #adminDashboard [data-sk=\"dash\"] .text-amber-400,body.sk.sk #staffDashboard [data-sk=\"dash\"] .text-amber-400{color:#6f5a36!important}body.sk.sk #adminDashboard [data-sk=\"dash\"] button:not(.bg-amber-500):not(.bg-amber-600),body.sk.sk #staffDashboard [data-sk=\"dash\"] button:not(.bg-amber-500):not(.bg-amber-600){background:#eae6df!important;border-color:transparent!important;color:#5c574f!important}body.sk.sk #adminDashboard [data-sk=\"dash\"] input,body.sk.sk #staffDashboard [data-sk=\"dash\"] input,body.sk.sk #adminDashboard [data-sk=\"dash\"] select,body.sk.sk #staffDashboard [data-sk=\"dash\"] select{background:#eae6df!important;border-color:transparent!important;color:#1e1c18!important}body.sk.sk #adminDashboard [data-sk=\"dash\"] div[class*=\"bg-amber-500/\"],body.sk.sk #staffDashboard [data-sk=\"dash\"] div[class*=\"bg-amber-500/\"]{background:#f6efe3!important;border-color:transparent!important}.sk #adminHomeMenu>*,.sk #staffHomeMenu>*{display:grid!important;grid-template-columns:40px minmax(0,1fr) auto;column-gap:14px;row-gap:1px;align-items:center;width:100%;min-height:66px!important;padding:10px 20px!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:transparent!important;text-align:left}.sk #adminHomeMenu>.hidden,.sk #staffHomeMenu>.hidden{display:none!important}.sk #adminHomeMenu>*:active,.sk #staffHomeMenu>*:active{background:#f1eee8!important}.sk #adminHomeMenu .sk-ic,.sk #staffHomeMenu .sk-ic{grid-column:1;grid-row:1/3;width:40px;height:40px;border-radius:13px;background:#eae6df;color:#5c574f;display:flex;align-items:center;justify-content:center;font-size:16px}.sk #adminHomeMenu>*>span:nth-child(2),.sk #staffHomeMenu>*>span:nth-child(2){grid-column:2;grid-row:1;align-self:end;font-size:16px!important;font-weight:600!important;color:#1e1c18!important}.sk #adminHomeMenu>*>span:nth-child(3),.sk #staffHomeMenu>*>span:nth-child(3){grid-column:2;grid-row:2;align-self:start;font-size:13px!important;color:#8a857c!important}.sk #adminHomeMenu>*::after,.sk #staffHomeMenu>*::after{content:\"\";grid-column:3;grid-row:1/3;width:8px;height:8px;border-right:2px solid #c9c6bf;border-top:2px solid #c9c6bf;transform:rotate(45deg);margin-right:4px}body.sk.sk #staffDashboard button.bg-slate-900,body.sk.sk #adminDashboard button.bg-slate-900,body.sk.sk #staffDashboard button.bg-slate-800,body.sk.sk #adminDashboard button.bg-slate-800{background:#1e1c18!important;color:#fff!important}.sk #loginSection{border:0!important;box-shadow:none!important;border-radius:24px!important}.sk .fixed.inset-0>div.bg-white{border-radius:24px}"; document.head.appendChild(css); document.body.classList.add('sk');
     const IC = { all: 'fa-table-columns', entry: 'fa-clock', calendar: 'fa-calendar-days', list: 'fa-users', leave: 'fa-umbrella-beach', manual: 'fa-list-check', law: 'fa-scale-balanced', contract: 'fa-file-signature', pay: 'fa-wallet' };
     document.querySelectorAll('#adminDashboard div.bg-slate-900.text-white, #staffDashboard div.bg-slate-900.text-white').forEach(d => { if (d.id !== 'adminHomeBar' && d.id !== 'staffHomeBar') d.setAttribute('data-sk', 'dash'); });
     // 위 막대 제목의 이모지 머리글자는 글자만 남긴다
@@ -6652,5 +6774,225 @@ window.addEventListener('popstate', function (e) {
 /* ==== V35_SKIN_END ==== */
 </script>
 <style id="hide-annual-banner">#laborLawAnnualBanner{display:none !important;}</style>
+<style id="solo-design-v48">
+/* ===== SOLO_DESIGN_V48: 가게콕핏(가계부)과 같은 톤 — 겉모습만. 기능·id·onclick 그대로 =====
+   화면 전용(@media screen): 인쇄에는 적용되지 않습니다. 계약서·급여명세서 인쇄 구역과 쿠팡 구역은 :where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)) 로 제외합니다. */
+:root{
+  --paper:#f4f1ec; --cream:#eae6df; --espresso:#1e1c18; --well:#2c2a25; --brass:#b89a6a;
+  --ink:#1e1c18; --muted:#8a857c; --on-dark:#f4f1ec; --closing:#c9c6bf;
+  --rule:#e3e0d9; --rule-light:#ddd9d1; --rule-dark:#3a3731;
+  --apricot:#e7a17a; --sage:#93a98b; --butter:#f7e9d2;
+  --serif:'Noto Serif KR', Georgia, serif;
+  --sans:'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', system-ui, sans-serif;
+  --mono:'IBM Plex Mono', 'Pretendard', ui-monospace, monospace;
+  --r-card:22px; --r-pill:999px; --danger:#b4543f; --card:#fffdf9;
+}
+@media screen {
+body.sk{background:var(--paper)!important;color:var(--ink)!important;font-family:var(--sans);word-break:keep-all;overflow-wrap:break-word;-webkit-font-smoothing:antialiased}
+/* 인쇄 구역은 예전 값 그대로(PDF 저장도 화면 스타일을 쓰므로 물려받는 값까지 되돌림) */
+#contractPrintArea,#payslipPrintArea,#prevContractPrintArea{word-break:normal;overflow-wrap:normal;font-family:'Pretendard',sans-serif}
+.kok{display:block;color:var(--ink)}
+.kok path,.kok circle{vector-effect:non-scaling-stroke}
+.sk :focus-visible{outline:2px solid var(--brass)!important;outline-offset:2px}
+.sk ::selection{background:var(--butter);color:var(--ink)}
+.sk .max-w-6xl{max-width:1100px!important}
+.solo-mono{font-family:var(--mono);font-size:11px;letter-spacing:.4px;color:var(--muted)}
+.solo-pill{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:500;color:var(--ink);background:var(--sage);padding:4px 10px;border-radius:999px;white-space:nowrap}
+.solo-pill.is-demo{background:var(--butter)}
+.solo-pill.is-demo::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--apricot)}
+.solo-pill.is-need{background:var(--danger);color:#fff}
+.solo-pill.is-none{background:transparent;color:var(--closing);border:1px solid var(--rule-dark)}
+
+/* ── 상단 내비 ── */
+body.sk nav.bg-slate-900{background:rgba(244,241,236,.92)!important;color:var(--ink)!important;box-shadow:none!important;border-bottom:1px solid var(--rule)!important}
+.solo-wordmark{display:inline-flex;align-items:baseline;gap:8px;font-family:var(--serif);font-weight:300;font-size:22px!important;color:var(--brass);letter-spacing:-.5px!important;white-space:nowrap}
+.solo-wordmark small{font-family:var(--mono);font-size:11px;letter-spacing:.4px;color:var(--muted)}
+body.sk nav #loggedInBadge{background:transparent!important;color:var(--muted)!important;border:1px solid var(--rule-light);font-family:var(--mono);font-size:10.5px!important;font-weight:400!important;max-width:44vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body.sk nav.bg-slate-900 button{background:var(--cream)!important;color:var(--ink)!important;border:1px solid var(--rule-light)!important;border-radius:999px!important}
+body.sk #staffDemoBanner{background:var(--butter)!important;border-color:var(--rule-light)!important;color:var(--ink)!important}
+body.sk #staffDemoBanner span{color:#6f5a36!important}
+
+/* ── 글자 ── */
+.sk h2:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)),.sk h3:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){font-family:var(--serif);font-weight:400!important;letter-spacing:-.02em!important;color:var(--ink)}
+.sk [id$="Modal"] h3:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){font-size:18px}
+
+/* ── 카드·모달 ── */
+body.sk #loginSection,
+body.sk #staffDashboard div.bg-white.rounded-2xl:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)),body.sk #adminDashboard div.bg-white.rounded-2xl:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)),
+body.sk #staffDashboard div.bg-white.rounded-xl:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)),body.sk #adminDashboard div.bg-white.rounded-xl:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)),
+body.sk #staffDashboard section.bg-white:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)),body.sk #adminDashboard section.bg-white:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)),
+body.sk #staffDashboard div[data-sk="dash"],body.sk #adminDashboard div[data-sk="dash"]{background:var(--card)!important;border:1px solid var(--rule)!important;border-radius:var(--r-card)!important;box-shadow:0 1px 0 rgba(30,28,24,.03)!important}
+body.sk #loginSection{border-radius:24px!important}
+body.sk [id$="Modal"]>div{background:var(--card)!important;border:1px solid var(--rule)!important;border-radius:24px!important;box-shadow:0 24px 80px rgba(30,28,24,.22)!important}
+body.sk [id$="Modal"]{background-color:rgba(30,28,24,.45)!important}
+
+/* ── 버튼: 알약 ── */
+.sk button[class*="rounded"]:not(.rounded-2xl):not(.rounded-3xl):not(.flex-col):where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)),
+.sk a[class*="rounded"][class*="font-bold"]:not(.rounded-2xl):not(.flex-col):where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){border-radius:999px!important}
+.sk button.w-full[class*="py-3"]:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)),.sk a.w-full[class*="py-3"]:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){min-height:48px;font-size:15px;font-weight:600}
+.sk [id$="Modal"] button[class*="py-2"]:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){min-height:40px}
+.sk button:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){box-shadow:none!important}
+/* 다크 카드 위 버튼은 밝게 */
+body.sk.sk #staffDashboard .bg-gradient-to-r button,body.sk.sk #adminDashboard .bg-gradient-to-r button{background:var(--on-dark)!important;color:var(--ink)!important}
+
+/* ── 입력칸 ── */
+.sk input:not([type=checkbox]):not([type=radio]):where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)),.sk select:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)),.sk textarea:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){background-color:#fff!important;border:1px solid var(--rule-light)!important;border-radius:14px!important;color:var(--ink)!important;box-shadow:none!important}
+.sk input:not([type=checkbox]):not([type=radio]):where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)):focus,.sk select:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)):focus,.sk textarea:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)):focus{border-color:var(--brass)!important;outline:2px solid var(--brass)!important;outline-offset:1px;box-shadow:none!important}
+.sk input[type=checkbox]:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)),.sk input[type=radio]:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){accent-color:var(--espresso)}
+.sk input::placeholder,.sk textarea::placeholder{color:#a8a39a!important}
+.sk label:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){color:#5c574f}
+
+/* ── 표 ── */
+.sk table th:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){background:var(--cream)!important;color:#5c574f!important;font-family:var(--mono);font-size:11px!important;font-weight:400!important;letter-spacing:.4px}
+.sk table td:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)),.sk table th:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){border-color:var(--rule)!important}
+.sk #staffCalendarGrid,.sk #adminCalendarGrid{background:var(--rule)!important;border-color:var(--rule)!important}
+
+/* ── 로그인 ── */
+.solo-login-kok{width:88px;margin:0 auto 6px}
+.solo-login-title{font-family:var(--serif);font-weight:300!important;font-size:24px;line-height:1.35;letter-spacing:-.8px!important}
+.solo-seg{background:var(--cream);border-radius:999px;padding:4px;gap:4px;border:0!important}
+body.sk .solo-seg button{border:0!important;border-radius:999px!important;min-height:42px;color:var(--muted)!important;font-weight:500!important;background:transparent!important}
+body.sk .solo-seg button.font-bold{background:var(--espresso)!important;color:var(--on-dark)!important;font-weight:600!important}
+.solo-login-more{display:flex;gap:8px;margin-top:18px}
+body.sk .solo-login-more>button{flex:1;margin-top:0!important;min-height:44px!important;font-size:13px!important;font-weight:500!important;background:var(--cream)!important;color:var(--ink)!important;border:1px solid var(--rule-light)!important}
+body.sk #btnStaffDemoMode{background:transparent!important;border:1px dashed var(--brass)!important;color:var(--ink)!important;border-radius:999px!important;font-weight:500!important;min-height:48px}
+
+/* ── 사장님 계기판 ── */
+.solo-kpi{position:relative;margin-top:52px!important;background:var(--espresso);color:var(--on-dark);border-radius:24px;padding:22px 20px 18px}
+.solo-kpi-kok{position:absolute;right:26px;top:-58px;width:72px}
+.solo-kpi-top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-right:0}
+.solo-kpi-label{font-family:var(--mono);font-size:11px;letter-spacing:.4px;color:rgba(244,241,236,.66)}
+.solo-kpi-title{font-family:var(--serif)!important;font-weight:300!important;font-size:20px;letter-spacing:-.5px!important;color:var(--on-dark)!important;margin-top:10px}
+.solo-kpi-grid{display:grid;grid-template-columns:1.35fr 1.15fr .7fr;gap:8px;margin-top:16px}
+.solo-kpi-grid>div{min-width:0;background:var(--well);border:1px solid var(--rule-dark);border-radius:16px;padding:14px 12px}
+.solo-kpi-num{font-family:var(--serif);font-weight:300;font-size:clamp(20px,6.2vw,34px);line-height:1.15;letter-spacing:-1px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.solo-kpi-num.is-long{font-size:clamp(16px,4.9vw,30px)}
+.solo-kpi-num small{font-family:var(--mono);font-size:11px;letter-spacing:.4px;color:var(--closing);margin-left:2px}
+.solo-kpi-cap{font-family:var(--mono);font-size:11px;letter-spacing:.4px;color:rgba(244,241,236,.66);margin-top:6px}
+.solo-kpi-sub{font-family:var(--mono);font-size:11px;letter-spacing:.4px;color:var(--closing);margin-top:12px;min-height:1em}
+.solo-kpi-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:14px;padding-top:14px;border-top:1px solid var(--rule-dark)}
+.solo-kpi-tools>.solo-month{margin-left:auto}
+.solo-month{display:flex;align-items:center;gap:8px}
+.solo-month label{font-family:var(--mono);font-size:11px;letter-spacing:.4px;color:var(--muted)!important;font-weight:400}
+.solo-kpi .solo-month label{color:rgba(244,241,236,.66)!important}
+body.sk.sk #adminDashboard #soloKpiCard button,body.sk.sk #adminDashboard #soloKpiCard summary{background:var(--well)!important;border:1px solid var(--rule-dark)!important;color:var(--closing)!important;border-radius:999px!important;font-size:12px!important;font-weight:500!important;padding:7px 12px!important;margin:0!important;min-height:34px;cursor:pointer}
+body.sk.sk #adminDashboard #soloKpiCard #adminMonthPicker{background-color:var(--well)!important;border-color:var(--rule-dark)!important;color:var(--on-dark)!important;border-radius:999px!important;min-height:34px;padding:4px 12px;color-scheme:dark}
+.solo-kpi-code{margin-top:10px;font-size:12px;color:var(--closing)}
+.solo-kpi-code summary{display:inline-flex;align-items:center;list-style:none}
+.solo-kpi-code summary::-webkit-details-marker{display:none}
+.solo-kpi-code-body{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;background:var(--well);border:1px solid var(--rule-dark);border-radius:16px;padding:12px}
+.solo-kpi-code-body strong{font-family:var(--mono);font-weight:400;color:var(--butter);word-break:break-all}
+body.sk.sk #adminDashboard #soloKpiCard .solo-kpi-code-body button{background:var(--on-dark)!important;color:var(--ink)!important;border-color:transparent!important}
+
+/* ── 사장님 액션 카드 ── */
+.solo-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+body.sk .solo-action{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;min-height:96px;padding:16px;text-align:left;background:var(--card);border:1px solid var(--espresso);border-radius:var(--r-card)!important;transition:transform .12s ease,background-color .18s ease!important}
+body.sk .solo-action:hover{background:var(--butter)}
+body.sk .solo-action:active{transform:translateY(1px)}
+.solo-action-ic{width:36px;height:36px;border-radius:12px;background:var(--cream);color:#8a6d3f;display:flex;align-items:center;justify-content:center;font-size:15px;margin-bottom:4px}
+.solo-action-t{font-family:var(--serif);font-weight:400;font-size:16px;letter-spacing:-.4px;color:var(--ink);line-height:1.3}
+.solo-action-s{font-family:var(--mono);font-size:11px;letter-spacing:.4px;color:var(--muted)}
+#adminDashboard[data-home-view]:not([data-home-view="home"]) #soloAdminActions{display:none!important}
+
+/* ── 오늘 근무(이름 목록) ── */
+.solo-snap{background:var(--card);border:1px solid var(--rule);border-radius:var(--r-card);padding:14px 18px;display:grid;gap:6px;font-size:13px}
+.solo-snap>p{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}
+.solo-snap strong{font-family:var(--serif);font-weight:400;font-size:16px}
+.solo-snap #adminTodayScheduledNames{font-weight:500}
+
+/* ── 처음 화면 메뉴(더 보기) ── */
+body.sk #adminDashboard #adminHomeMenu,body.sk #staffDashboard #staffHomeMenu{background:var(--card);border:1px solid var(--rule);border-radius:var(--r-card)}
+.sk #adminHomeMenu::before,.sk #staffHomeMenu::before{content:"더 보기";font-family:var(--mono);font-size:11px;letter-spacing:.4px;color:var(--muted);padding:12px 20px 4px}
+.sk #adminHomeMenu>*+*,.sk #staffHomeMenu>*+*{border-top:1px solid var(--rule)!important}
+.sk #adminHomeMenu>*,.sk #staffHomeMenu>*{min-height:60px!important}
+.sk #adminHomeMenu .sk-ic,.sk #staffHomeMenu .sk-ic{color:#8a6d3f!important;width:36px;height:36px;border-radius:12px;font-size:14px}
+.sk #adminHomeMenu>*>span:nth-child(2),.sk #staffHomeMenu>*>span:nth-child(2){font-size:14px!important;color:var(--ink)!important}
+.sk #adminHomeMenu>*>span:nth-child(3),.sk #staffHomeMenu>*>span:nth-child(3){font-family:var(--mono);font-size:11px!important;letter-spacing:.3px}
+body.sk #adminHomeBar,body.sk #staffHomeBar{background:rgba(244,241,236,.95)!important;border-bottom:1px solid var(--rule)}
+body.sk #adminHomeBar>div>button,body.sk #staffHomeBar>button{background:var(--cream)!important;color:var(--ink)!important;border:1px solid var(--rule-light)!important;border-radius:999px!important;font-weight:600!important}
+body.sk #adminHomeBarTitle,body.sk #staffHomeBarTitle{font-family:var(--serif);font-weight:400!important;font-size:18px!important;letter-spacing:-.4px}
+body.sk #adminHomeBar #adminMonthPicker{border-radius:999px!important;min-height:36px}
+/* 서브탭: 알약 세그먼트 */
+body.sk [data-home-part="tabs"]{background:var(--cream)!important;border:0!important;border-radius:999px!important;padding:4px!important;box-shadow:none!important}
+body.sk [data-home-part="tabs"]>*{border:0!important;border-radius:999px!important;color:#5c574f!important;font-weight:500!important}
+body.sk [data-home-part="tabs"]>button.font-bold{background:var(--espresso)!important;color:var(--on-dark)!important}
+
+/* ── 알바생 오늘 카드 + 출근·퇴근 ── */
+.solo-today{position:relative;margin-top:52px!important;background:var(--espresso);color:var(--on-dark);border-radius:24px;padding:22px 20px}
+.solo-today-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.solo-today-hi{font-family:var(--serif)!important;font-weight:300!important;font-size:22px;letter-spacing:-.6px!important;color:var(--on-dark)!important;line-height:1.3}
+.solo-today-status{margin-top:10px;font-size:15px;font-weight:500;display:flex;align-items:center;gap:8px}
+.solo-today-status::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--apricot);flex-shrink:0}
+.solo-today-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
+.solo-today-grid>div{min-width:0;background:var(--well);border:1px solid var(--rule-dark);border-radius:16px;padding:14px 12px}
+.solo-punch{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+body.sk .solo-punch button{min-height:60px;border-radius:999px!important;font-size:17px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:transform .12s ease,background-color .18s ease!important}
+body.sk .solo-punch button:active{transform:translateY(1px)}
+.solo-btn-primary{background:var(--espresso);color:var(--on-dark)}
+.solo-btn-secondary{background:var(--cream);color:var(--ink);border:1px solid var(--rule-light)}
+#staffDashboard[data-home-view]:not([data-home-view="home"]) #soloStaffToday,#staffDashboard[data-home-view]:not([data-home-view="home"]) #soloStaffPunch{display:none!important}
+#soloPunchNotice{margin-top:10px;background:var(--butter);border-radius:14px;padding:10px 12px;font-size:13px;color:var(--ink)}
+/* 계약서 알림: 크림 + 황동, 서명이 필요할 때만 붉은 점 */
+body.sk #staffContractAlert{background:var(--card)!important;border:1px solid var(--rule)!important;border-left:3px solid var(--brass)!important;border-radius:var(--r-card)!important;box-shadow:none!important}
+body.sk #staffContractAlert h4{color:var(--ink)!important;font-size:14px}
+body.sk #staffContractAlert p{color:#5c574f!important}
+body.sk #staffContractAlert i{color:#8a6d3f!important}
+body.sk #staffContractAlert:has(#staffContractBtn.bg-red-500) h4::after{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--danger);margin-left:6px;vertical-align:middle}
+
+/* ── 잡색 정리(자동 생성) ── */
+.sk .bg-amber-50\/30:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)),.sk .bg-amber-50\/50:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)),.sk .bg-amber-50\/60:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)),.sk .bg-amber-100\/70:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){background-color:rgba(247,233,210,.55)!important}
+.sk .bg-blue-50:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)),.sk .bg-blue-50\/50:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)),.sk .bg-blue-50\/60:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)),.sk .bg-blue-100:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)),.sk .bg-sky-50:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)),.sk .bg-gray-50:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)),.sk .bg-slate-50:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){background-color:#f1eee8!important}
+.sk .bg-emerald-50:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)),.sk .bg-emerald-50\/60:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)),.sk .bg-emerald-100:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){background-color:rgba(147,169,139,.18)!important}
+.sk .bg-gray-100:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)),.sk .bg-slate-100:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){background-color:#eae6df!important}
+.sk .bg-gray-200:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){background-color:#ddd9d1!important}
+.sk .bg-blue-500:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)),.sk .bg-blue-700:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)),.sk .bg-sky-600:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)),.sk .bg-emerald-600:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)),.sk .bg-slate-900:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)),.sk .bg-gray-900:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){background-color:#1e1c18!important}
+.sk .bg-slate-800:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)),.sk .bg-gray-800:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)),.sk .bg-slate-700:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){background-color:#2c2a25!important}
+.sk .bg-red-500:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){background-color:#b4543f!important}
+.sk .bg-red-100:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){background-color:#f6e3dc!important}
+.sk .bg-amber-500\/15:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)),.sk .bg-amber-500\/20:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){background-color:rgba(184,154,106,.16)!important}
+.sk .hover\:bg-blue-100:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)):hover,.sk .hover\:bg-sky-100:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)):hover,.sk .hover\:bg-emerald-50:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)):hover,.sk .hover\:bg-gray-50:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)):hover,.sk .hover\:bg-gray-200:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)):hover,.sk .hover\:bg-gray-300:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)):hover,.sk .hover\:bg-slate-50:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)):hover,.sk .hover\:bg-slate-200:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)):hover,.sk .hover\:bg-amber-200:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)):hover{background-color:#ddd9d1!important}
+.sk .hover\:bg-emerald-700:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)):hover,.sk .hover\:bg-sky-700:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)):hover,.sk .hover\:bg-slate-700:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)):hover,.sk .hover\:bg-slate-800:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)):hover{background-color:#2c2a25!important}
+.sk .hover\:bg-red-600:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)):hover{background-color:#9c4633!important}
+.sk .hover\:bg-red-100:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)):hover{background-color:#f0d5cb!important}
+.sk .text-blue-500:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)),.sk .text-blue-600:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)),.sk .text-sky-700:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){color:#8a6d3f!important}
+.sk .text-blue-700:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)),.sk .text-blue-800:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)),.sk .text-blue-900:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)),.sk .text-indigo-700:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)),.sk .text-sky-800:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){color:#4a463f!important}
+.sk .text-emerald-500:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)),.sk .text-emerald-600:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)),.sk .text-emerald-700:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){color:#5f7a56!important}
+.sk .text-emerald-800:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)),.sk .text-emerald-900:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){color:#4c6445!important}
+.sk .text-red-500:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)),.sk .text-red-600:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)),.sk .text-red-700:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){color:#b4543f!important}
+.sk .text-gray-900:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)),.sk .text-gray-800:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)),.sk .text-slate-900:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)),.sk .text-slate-800:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){color:#1e1c18!important}
+.sk .text-gray-700:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)),.sk .text-slate-700:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){color:#3d3a34!important}
+.sk .text-gray-600:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)),.sk .text-slate-600:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){color:#5c574f!important}
+.sk .text-gray-500:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)),.sk .text-slate-500:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){color:#76716a!important}
+.sk .text-gray-400:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)),.sk .text-slate-400:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){color:#8a857c!important}
+.sk .text-gray-300:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)),.sk .text-slate-300:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)),.sk .text-sky-300:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){color:#c9c6bf!important}
+.sk .text-amber-100:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){color:rgba(244,241,236,.72)!important}
+.sk .text-amber-300:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)),.sk .text-amber-400:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){color:#b89a6a!important}
+.sk .hover\:text-red-500:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)):hover{color:#b4543f!important}
+.sk .hover\:text-gray-600:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)):hover,.sk .hover\:text-gray-700:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)):hover,.sk .hover\:text-gray-800:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)):hover,.sk .hover\:text-slate-900:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)):hover{color:#1e1c18!important}
+.sk .border-gray-100:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)),.sk .border-gray-200:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)),.sk .border-slate-100:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)),.sk .border-slate-200:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){border-color:#e3e0d9!important}
+.sk .border-gray-300:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)),.sk .border-slate-300:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)),.sk .border-blue-100:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)),.sk .border-blue-200:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)),.sk .border-blue-200\/70:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)),.sk .border-sky-200:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)),.sk .border-emerald-100:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)),.sk .border-emerald-200:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){border-color:#ddd9d1!important}
+.sk .border-slate-700:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)),.sk .border-slate-800:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){border-color:#3a3731!important}
+.sk .border-gray-900:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)),.sk .border-slate-900:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){border-color:#1e1c18!important}
+.sk .border-red-300:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){border-color:#dfb3a6!important}
+.sk .border-amber-200\/70:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)),.sk .border-amber-400\/40:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)),.sk .border-amber-500\/30:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)),.sk .border-amber-500\/40:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){border-color:rgba(184,154,106,.45)!important}
+.sk .bg-gradient-to-r.from-amber-500:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){background-image:none!important;background-color:#1e1c18!important;color:#f4f1ec!important}
+@media (max-width:640px){
+  .solo-kpi,.solo-today{padding:20px 14px 16px}
+  .solo-kpi-grid>div,.solo-today-grid>div{padding:12px 9px}
+  .solo-login-title{font-size:21px}
+  .solo-wordmark{font-size:19px!important}
+  .sk button.w-full[class*="py-3"]:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){min-height:48px}
+}
+@media (max-width:320px){.solo-kpi-grid{grid-template-columns:1fr}}
+@media (min-width:900px){
+  .solo-actions{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .solo-kpi,.solo-today{padding:28px 30px 22px}
+  .solo-kpi-grid{gap:14px;grid-template-columns:1.2fr 1.1fr .8fr}
+  .solo-kpi-grid>div,.solo-today-grid>div{padding:20px}
+  .solo-kpi-kok{right:56px}
+}
+@media (prefers-reduced-motion:reduce){.sk *,.sk *::before,.sk *::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+}
+</style>
 </body>
 </html>
