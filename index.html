@@ -719,7 +719,7 @@
                                 <h3 class="text-base font-bold text-gray-900 flex items-center">
                                     <i class="fa-solid fa-calendar-check text-amber-500 mr-2"></i>알바생별 상세 근태 & 달력 조회
                                 </h3>
-                                <p class="text-[11px] sm:text-xs text-gray-500 mt-0.5">알바생을 선택해 달력을 확인하고, 근태 시각을 바로 수정할 수 있습니다.</p>
+                                <p class="text-[11px] sm:text-xs text-gray-500 mt-0.5">알바생을 선택하고 달력 날짜를 누르면 그날 근무시간 입력·수정과 다이어리를 쓸 수 있습니다.</p>
                             </div>
                             <div class="w-full sm:w-52">
                                 <select id="adminSelectedStaff" onchange="renderAdminStaffCalendar()" class="w-full bg-amber-50 border border-amber-300 rounded-lg p-2.5 text-xs sm:text-sm font-bold text-amber-900 focus:outline-none">
@@ -1831,6 +1831,7 @@
         let ownerUid = null;
         let staffList = [];
         let attendanceList = [];
+        let staffDiaryMap = {}; // 사장님 달력 다이어리: `${staffId}_${YYYY-MM-DD}` → 글
         let manualList = [];
         let contractList = [];
         let contractsLoaded = false;
@@ -3605,9 +3606,11 @@
                 const workInfo = monthRecordsMap[fullDateStr];
 
                 const dayCell = document.createElement('div');
-                dayCell.className = "bg-white min-h-[55px] sm:min-h-[70px] p-1 flex flex-col justify-between text-left border border-gray-100 rounded";
+                dayCell.className = "relative bg-white min-h-[55px] sm:min-h-[70px] p-1 flex flex-col justify-between text-left border border-gray-100 rounded cursor-pointer hover:border-amber-400";
+                dayCell.onclick = () => openAdminDayModal(fullDateStr);
 
                 let contentHtml = calendarDayNumberHtml(fullDateStr, day);
+                if (staffDiaryMap[`${selectedStaffId}_${fullDateStr}`]) contentHtml += '<span class="absolute top-0.5 right-0.5 text-[11px] leading-none" title="다이어리">📝</span>';
                 if (workInfo) {
                     const hrs = Math.floor(workInfo.minutes / 60);
                     const mins = workInfo.minutes % 60;
@@ -6772,6 +6775,141 @@ window.addEventListener('popstate', function (e) {
         s.className = 'sk-ic'; s.innerHTML = '<i class="fa-solid ' + (ic || 'fa-circle') + '"></i>'; });
 })();
 /* ==== V35_SKIN_END ==== */
+</script>
+<script>
+/* ===== V62_DAY_MODAL: 사장님 달력 날짜 누르면 그날 근무(몇 시~몇 시) 보기·입력·수정 + 다이어리 ===== */
+let staffDiaryBlocked = false;
+(function () {
+    // 다이어리 구독(사장님만). 저장 경로: users/{사장 uid}/staffDiary/{staffId}_{날짜}
+    const __dayOrigInit = initRealtimeListeners;
+    initRealtimeListeners = function () {
+        const r = __dayOrigInit.apply(this, arguments);
+        staffDiaryMap = {}; staffDiaryBlocked = false;
+        try {
+            if (currentUser && currentUser.role === 'admin' && !isStaffDemoMode) {
+                realtimeUnsubscribers.push(getDBRef('staffDiary').onSnapshot(snap => {
+                    staffDiaryMap = {};
+                    snap.docs.forEach(d => { const v = d.data(); if (v && v.text) staffDiaryMap[d.id] = v.text; });
+                    renderAdminStaffCalendar();
+                }, e => { staffDiaryBlocked = true; console.warn('다이어리 불러오기 실패(보안 규칙 확인):', e && e.message); }));
+            }
+        } catch (e) { console.warn(e); }
+        return r;
+    };
+})();
+function closeAdminDayModal() { const m = document.getElementById('adminDayModal'); if (m) m.remove(); }
+function adminDayRecords(staffId, dateStr) {
+    return attendanceList.filter(r => r.staffId === staffId && String(r.startTime || '').startsWith(dateStr))
+        .sort((a, b) => String(a.startTime).localeCompare(String(b.startTime)));
+}
+function adminDayRangeText(r, dateStr) {
+    const hm = v => String(v || '').slice(11, 16) || '--:--';
+    const endDay = String(r.endTime || '').slice(0, 10);
+    return `${hm(r.startTime)} ~ ${endDay && endDay !== dateStr ? '다음날 ' : ''}${hm(r.endTime)}`;
+}
+function openAdminDayModal(dateStr) {
+    const staffId = document.getElementById('adminSelectedStaff').value;
+    const staff = staffList.find(s => s.id === staffId);
+    if (!staff) return;
+    closeAdminDayModal();
+    const recs = adminDayRecords(staffId, dateStr);
+    const [y, m, d] = dateStr.split('-').map(Number);
+    const wd = WEEKDAY_KO[new Date(y, m - 1, d).getDay()];
+    const t = contractTimesFor(staff, dateStr);
+    const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const recHtml = recs.length ? recs.map(r => {
+        const mins = getRecordMinutes(r);
+        return `<div class="flex items-center gap-2 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2.5">
+            <div class="flex-1 min-w-0">
+                <p class="text-lg font-extrabold text-gray-900 leading-tight">${adminDayRangeText(r, dateStr)}</p>
+                <p class="text-[11px] text-gray-500 mt-0.5">휴게 ${r.breakMinutes || 0}분 · 실근무 ${Math.floor(mins / 60)}시간 ${mins % 60}분 · ${getRecordPay(r).toLocaleString()}원</p>
+            </div>
+            <button type="button" data-edit="${esc(r.id)}" class="shrink-0 bg-slate-800 text-white text-xs font-bold rounded-lg px-3 py-2">수정</button>
+            <button type="button" data-del="${esc(r.id)}" class="shrink-0 text-gray-400 hover:text-red-500 px-1.5 py-2" aria-label="삭제"><i class="fa-solid fa-trash-can"></i></button>
+        </div>`;
+    }).join('') : '<p class="text-xs text-gray-400 bg-gray-50 rounded-xl px-3 py-3">이날 근무 기록이 없습니다.</p>';
+
+    const ov = document.createElement('div');
+    ov.id = 'adminDayModal';
+    ov.className = 'fixed inset-0 bg-black/50 flex items-end sm:items-center justify-center sm:p-4 z-50';
+    ov.innerHTML = `
+        <div class="bg-white w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl shadow-2xl p-4 sm:p-5 space-y-4 max-h-[92svh] overflow-y-auto">
+            <div class="flex items-start justify-between gap-2">
+                <div>
+                    <h3 class="text-base font-extrabold text-gray-900">${m}월 ${d}일 (${wd}) · ${esc(staff.name)}</h3>
+                    <p class="text-[11px] text-gray-500 mt-0.5">이날 일한 시간과 다이어리를 바로 보고 고칠 수 있습니다.</p>
+                </div>
+                <button type="button" data-close class="text-gray-400 hover:text-gray-700 text-xl leading-none px-2" aria-label="닫기">&times;</button>
+            </div>
+            <section class="space-y-2">
+                <h4 class="text-xs font-bold text-gray-700"><i class="fa-solid fa-clock text-amber-500 mr-1"></i>근무 시간</h4>
+                ${recHtml}
+            </section>
+            <section class="space-y-2 border-t pt-3">
+                <h4 class="text-xs font-bold text-gray-700">${recs.length ? '근무 하나 더 넣기' : '근무시간 입력'}</h4>
+                <div class="grid grid-cols-2 gap-2">
+                    <label class="text-[11px] font-semibold text-gray-600">출근<input type="time" data-st class="mt-1 w-full border border-gray-300 rounded-xl p-2.5 text-sm font-bold"></label>
+                    <label class="text-[11px] font-semibold text-gray-600">퇴근<input type="time" data-et class="mt-1 w-full border border-gray-300 rounded-xl p-2.5 text-sm font-bold"></label>
+                </div>
+                <p class="text-[10px] text-gray-400">퇴근이 출근보다 이르면 다음날 퇴근으로 저장합니다.</p>
+                <div class="grid grid-cols-2 gap-2">
+                    <select data-br class="w-full border border-gray-300 rounded-xl p-2.5 text-xs font-semibold bg-white"></select>
+                    <label class="flex items-center gap-1.5 border border-gray-300 rounded-xl px-2.5 text-[11px] font-bold text-gray-700"><input type="checkbox" data-ex class="w-4 h-4">야간·연장 가산</label>
+                </div>
+                <button type="button" data-save class="w-full bg-amber-500 hover:bg-amber-600 text-white font-bold py-3 rounded-xl text-sm">근무시간 저장</button>
+            </section>
+            <section class="space-y-2 border-t pt-3">
+                <h4 class="text-xs font-bold text-gray-700">📝 다이어리</h4>
+                <textarea data-diary maxlength="2000" rows="4" placeholder="이날 있었던 일, 특이사항을 적어 두세요." class="w-full border border-gray-300 rounded-xl p-3 text-sm"></textarea>
+                <div class="flex gap-2">
+                    <button type="button" data-diary-del class="flex-1 py-2.5 rounded-xl border border-gray-300 text-gray-600 font-bold text-xs">지우기</button>
+                    <button type="button" data-diary-save class="flex-[2] py-2.5 rounded-xl bg-slate-800 text-white font-bold text-xs">다이어리 저장</button>
+                </div>
+            </section>
+        </div>`;
+    document.body.appendChild(ov);
+    const $ = sel => ov.querySelector(sel);
+    const key = `${staffId}_${dateStr}`;
+    $('[data-st]').value = t ? t.start.slice(11) : '09:00';
+    $('[data-et]').value = t ? t.end.slice(11) : '18:00';
+    const br = document.getElementById('adminBreakSelect');
+    $('[data-br]').innerHTML = br ? br.innerHTML : '<option value="0">0분 (차감 안 함)</option>';
+    try { $('[data-br]').value = String(getStaffContractBreakMinutes(staffId)); } catch (_) {}
+    if (!$('[data-br]').value) $('[data-br]').value = '0';
+    $('[data-diary]').value = staffDiaryMap[key] || '';
+
+    ov.addEventListener('click', e => { if (e.target === ov || e.target.closest('[data-close]')) closeAdminDayModal(); });
+    ov.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => { closeAdminDayModal(); openEditAttendanceModal(b.dataset.edit); });
+    ov.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { closeAdminDayModal(); deleteAttendance(b.dataset.del); });
+    $('[data-save]').onclick = () => {
+        const st = $('[data-st]').value, et = $('[data-et]').value;
+        if (!/^\d{2}:\d{2}$/.test(st) || !/^\d{2}:\d{2}$/.test(et)) return alert('출근·퇴근 시각을 넣어 주세요.');
+        if (recs.length && !confirm(`이날 이미 근무 기록 ${recs.length}건이 있습니다.\n한 건 더 추가할까요? (고치려면 기록 옆 [수정])`)) return;
+        // 기존 [대리 저장]과 똑같은 형식·계산으로 저장되도록 그 입력칸에 값을 넣고 그대로 부름
+        const sel = document.getElementById('adminInputStaffSelect');
+        if (!sel || ![...sel.options].some(o => o.value === staffId)) return alert('알바생 목록을 불러오는 중입니다. 잠시 뒤 다시 눌러 주세요.');
+        sel.value = staffId;
+        document.getElementById('adminWorkStart').value = `${dateStr}T${st}`;
+        document.getElementById('adminWorkEnd').value = `${et <= st ? kstShiftDateKey(dateStr, 1) : dateStr}T${et}`;
+        document.getElementById('adminBreakSelect').value = $('[data-br]').value;
+        document.getElementById('adminExtraPayCheck').checked = $('[data-ex]').checked;
+        closeAdminDayModal();
+        saveAdminDirectAttendance();
+    };
+    const saveDiary = text => {
+        text = String(text || '').trim();
+        const apply = () => { if (text) staffDiaryMap[key] = text; else delete staffDiaryMap[key]; closeAdminDayModal(); renderAdminStaffCalendar(); };
+        if (isStaffDemoMode) { apply(); showDemoToast('체험판: 다이어리는 이 화면에만 잠깐 저장됩니다.'); return; }
+        if (!currentUser || currentUser.role !== 'admin') return alert('관리자 권한이 필요합니다.');
+        const ref = getDBRef('staffDiary').doc(key);
+        (text ? ref.set({ staffId, staffName: staff.name, date: dateStr, text, updatedAt: new Date().toISOString(), updatedBy: currentUser.name || '' }) : ref.delete())
+            .then(() => { apply(); if (text) alert('다이어리를 저장했습니다.'); })
+            .catch(e => { console.error('다이어리 저장 오류:', e); alert(e && e.code === 'permission-denied' ? '다이어리 저장 권한이 없습니다. Firestore 보안 규칙에 staffDiary 경로를 허용해 주세요.' : '다이어리 저장 중 오류가 났습니다. 잠시 뒤 다시 시도해 주세요.'); });
+    };
+    $('[data-diary-save]').onclick = () => saveDiary($('[data-diary]').value);
+    $('[data-diary-del]').onclick = () => { if (!staffDiaryMap[key]) { $('[data-diary]').value = ''; return; } if (confirm('이날 다이어리를 지울까요?')) saveDiary(''); };
+}
+/* ===== V62_DAY_MODAL_END ===== */
 </script>
 <style id="hide-annual-banner">#laborLawAnnualBanner{display:none !important;}</style>
 <style id="solo-design-v48">
