@@ -1912,7 +1912,9 @@
                     initRealtimeListeners();
                 } catch (error) {
                     console.error('인증/권한 확인 실패:', error);
-                    alert(error.message || '로그인 권한을 확인하지 못했습니다.');
+                    alert(error && error.code === 'permission-denied'
+                        ? '이 직원 로그인 코드는 지금 이 매장에 등록되어 있지 않습니다.\n코드가 새로 발급됐거나 직원이 삭제됐을 수 있으니 사장님께 현재 코드를 확인해 주세요.'
+                        : (error.message || '로그인 권한을 확인하지 못했습니다.'));
                     await auth.signOut();
                     showLoginOnly();
                 }
