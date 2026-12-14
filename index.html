@@ -2371,16 +2371,35 @@
             return true;
         }
 
-        // 주휴수당: 주휴일 다음 날부터 다음 주휴일까지를 1주로 계산한다.
-        // 근로관계가 해당 7일 전체에 존속하지 않은 첫 주/마지막 주는 주휴수당을 자동 산정하지 않는다.
-        function calculateWeeklyAllowance(records, wage, contract = null, periodStart = null, periodEnd = null) {
+        // 계약서 한 건에서 주 소정근로시간(근무요일 수 × 1일 소정근로시간)을 구한다. 알 수 없으면 null.
+        function getContractWeeklyHoursFromContract(c) {
+            if (!c) return null;
+            const days = Array.isArray(c.scheduleDays) && c.scheduleDays.length ? c.scheduleDays : parseWorkDays(c.workDays || '');
+            let daily = Number(c.dailyHours || 0);
+            if (!(daily > 0) && c.startTime && c.endTime) {
+                const toMin = v => { const m=String(v).match(/^(\d{1,2}):(\d{2})$/); return m ? Number(m[1])*60+Number(m[2]) : NaN; };
+                let span=toMin(c.endTime)-toMin(c.startTime);
+                if (Number.isFinite(span) && span<0) span+=1440;
+                if (Number.isFinite(span) && span>0) daily=Math.max(0,span-Number(c.breakMinutes||0))/60;
+            }
+            return days.length && daily>0 ? days.length*daily : null;
+        }
+
+        // 주휴수당: 법정 주휴일 다음 날부터 주휴일까지를 1주로 계산한다(주휴일 미설정 시 일요일 → 월~일 달력 주).
+        // 대상 여부와 주휴시간은 계약서의 주 소정근로시간으로 판단한다(실제 근무시간 합계가 아님).
+        // 근로관계가 해당 7일 전체에 존속하지 않은 첫 주/마지막 주, 퇴사 확인 시 마지막 근무 주는 산정하지 않는다.
+        function calculateWeeklyAllowance(records, wage, contract = null, periodStart = null, periodEnd = null, options = {}) {
+            if (!contract) {
+                const sid = (records || []).find(r => r?.staffId)?.staffId;
+                if (sid && typeof getLatestStaffContract === 'function') contract = getLatestStaffContract(sid, true) || getLatestStaffContract(sid, false);
+            }
             const weekMinutesMap = {};
-            const dayIndex = { '일요일':0, '월요일':1, '화요일':2, '수요일':3, '목요일':4, '금요일':5, '토요일':6 };
-            const restText = String(contract?.restDay || '');
-            const restDay = Object.keys(dayIndex).find(name => restText.includes(name));
-            const restIndex = restDay ? dayIndex[restDay] : 0; // 미설정 시 일요일을 주휴일로 간주
+            const dayIndex = { '일':0, '월':1, '화':2, '수':3, '목':4, '금':5, '토':6 };
+            const holidayChar = String(contract?.weeklyHoliday || '').trim().charAt(0);
+            // 계약서의 '휴무일'(restDay)은 근무하지 않는 날이지 법정 주휴일이 아니므로 주 구분에 쓰지 않는다.
+            const restIndex = Object.prototype.hasOwnProperty.call(dayIndex, holidayChar) ? dayIndex[holidayChar] : 0;
             const dateKey = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-            records.forEach(r => {
+            (records || []).forEach(r => {
                 if (!r?.startTime) return;
                 const d = new Date(r.startTime);
                 if (!Number.isFinite(d.getTime())) return;
@@ -2390,15 +2409,31 @@
                 const weekStart = new Date(d.getFullYear(), d.getMonth(), d.getDate() - daysSinceWeekStart, 12);
                 const weekEnd = new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() + 6, 12);
                 const weekKey = dateKey(weekStart);
-                if (!weekMinutesMap[weekKey]) weekMinutesMap[weekKey] = { minutes:0, start:weekStart, end:weekEnd };
+                if (!weekMinutesMap[weekKey]) weekMinutesMap[weekKey] = { minutes:0, start:weekStart, end:weekEnd, days:new Set() };
                 weekMinutesMap[weekKey].minutes += getRecordMinutes(r);
+                weekMinutesMap[weekKey].days.add(dateKey(d));
             });
 
+            // 퇴사 확인: 정산 종료일까지 근무 기록이 있는 마지막 주는 주휴수당을 넣지 않는다.
+            let resignWeekKey = '';
+            if (options?.resigning) {
+                Object.keys(weekMinutesMap).forEach(k => {
+                    const hasRecordInPeriod = [...weekMinutesMap[k].days].some(day => (!periodStart || day >= periodStart) && (!periodEnd || day <= periodEnd));
+                    if (hasRecordInPeriod && k > resignWeekKey) resignWeekKey = k;
+                });
+            }
+
+            const contractWeeklyHours = getContractWeeklyHoursFromContract(contract);
+            const scheduledDayCount = (() => {
+                if (!contract) return 0;
+                const days = Array.isArray(contract.scheduleDays) && contract.scheduleDays.length ? contract.scheduleDays : parseWorkDays(contract.workDays || '');
+                return days.length;
+            })();
             const employmentStart = contract?.startDate || '';
             const rawEnd = contract?.endDate || '';
             const employmentEnd = (!rawEnd || rawEnd === '기간의 정함 없음') ? '' : rawEnd;
             let totalAllowance = 0;
-            Object.values(weekMinutesMap).forEach(week => {
+            Object.entries(weekMinutesMap).forEach(([weekKey, week]) => {
                 const weekStartKey = dateKey(week.start), weekEndKey = dateKey(week.end);
                 // 주휴일이 정산기간에 속하는 주만 이번 명세서에 반영한다.
                 if (periodStart && weekEndKey < periodStart) return;
@@ -2406,12 +2441,21 @@
                 // 계약 시작/종료가 주의 중간이면 1주 전체 근로관계 존속 요건을 충족하지 않은 것으로 본다.
                 if (employmentStart && employmentStart > weekStartKey) return;
                 if (employmentEnd && employmentEnd < weekEndKey) return;
-                const hours = week.minutes / 60;
-                if (hours >= 15) {
-                    const cappedHours = Math.min(hours, 40);
-                    const allowanceHours = (cappedHours / 40) * 8;
-                    totalAllowance += Math.floor(allowanceHours * wage);
+                if (resignWeekKey && weekKey === resignWeekKey) return;
+                let baseHours;
+                if (contractWeeklyHours !== null) {
+                    // 주 소정근로시간 15시간 미만이면 실제로 더 일했어도 주휴수당 대상이 아니다.
+                    if (contractWeeklyHours < 15) return;
+                    // 소정근로일 개근: 그 주 근무한 날 수가 계약 근무요일 수보다 적으면 산정하지 않는다.
+                    if (scheduledDayCount && week.days.size < scheduledDayCount) return;
+                    baseHours = contractWeeklyHours;
+                } else {
+                    // 계약서에서 소정근로시간을 알 수 없을 때만 실제 근무시간으로 추정한다.
+                    baseHours = week.minutes / 60;
+                    if (baseHours < 15) return;
                 }
+                const allowanceHours = (Math.min(baseHours, 40) / 40) * 8;
+                totalAllowance += Math.floor(allowanceHours * wage);
             });
             return totalAllowance;
         }
@@ -2663,15 +2707,7 @@
         function leaveKindText(kind) { return kind === 'company' ? '약정 휴가' : '법정 연차'; }
         function getContractWeeklyHours(staff) {
             const c = getLatestStaffContract(staff.id, true) || getLatestStaffContract(staff.id, false);
-            if (!c) return null;
-            const days = Array.isArray(c.scheduleDays) ? c.scheduleDays : parseWorkDays(c.workDays || '');
-            let daily = Number(c.dailyHours || 0);
-            if (!(daily > 0) && c.startTime && c.endTime) {
-                const toMin = v => { const m=String(v).match(/^(\d{1,2}):(\d{2})$/); return m ? Number(m[1])*60+Number(m[2]) : NaN; };
-                const span=toMin(c.endTime)-toMin(c.startTime);
-                if (Number.isFinite(span) && span>0) daily=Math.max(0,span-Number(c.breakMinutes||0))/60;
-            }
-            return days.length && daily>0 ? days.length*daily : null;
+            return getContractWeeklyHoursFromContract(c);
         }
         function getLeaveOrdinaryHourly(staff) {
             const c = getLatestStaffContract(staff.id, true);
@@ -4456,7 +4492,7 @@
                 overtimePay:Math.round(overtimePay), nightPay:Math.round(nightPay), holidayPay:Math.round(holidayPay), statutoryRequired };
         }
 
-        function generatePayslipDataByPeriod(staffId, startDate, endDate) {
+        function generatePayslipDataByPeriod(staffId, startDate, endDate, options = {}) {
             const staff = staffList.find(s => s.id === staffId);
             if (!staff) return null;
 
@@ -4479,7 +4515,8 @@
             });
 
             const allStaffRecords = attendanceList.filter(r => r.staffId === staffId);
-            const weeklyAllowance = calculateWeeklyAllowance(allStaffRecords, effectiveTerms.wage, contract, startDate, endDate);
+            const resigning = !!options?.resigning;
+            const weeklyAllowance = calculateWeeklyAllowance(allStaffRecords, effectiveTerms.wage, contract, startDate, endDate, { resigning });
             const leavePayouts = leaveList.filter(x => x.staffId === staffId && x.type === 'payout' && (!startDate || x.date >= startDate) && (!endDate || x.date <= endDate));
             const leavePayoutTotal = leavePayouts.reduce((sum,x)=>sum+Number(x.payoutAmount||0),0);
             let totalPay = totalBasePay + totalExtraPay + weeklyAllowance + leavePayoutTotal;
@@ -4569,7 +4606,8 @@
                 extraPay: payslipExtraPay,
                 allowancePay: payslipAllowancePay,
                 totalPay,
-                payslipNote: (payslipNote ? payslipNote + ' ' : '') + (leavePayoutTotal > 0 ? `미사용 연차수당 지급 ${leavePayouts.reduce((n,x)=>n+Number(x.hours||0),0)}시간 / ${leavePayoutTotal.toLocaleString()}원 포함.` : ''),
+                resigning,
+                payslipNote: (payslipNote ? payslipNote + ' ' : '') + (resigning && !isMonthlyWage ? '퇴사 정산: 마지막 근무 주의 주휴수당은 넣지 않았습니다. ' : '') + (leavePayoutTotal > 0 ? `미사용 연차수당 지급 ${leavePayouts.reduce((n,x)=>n+Number(x.hours||0),0)}시간 / ${leavePayoutTotal.toLocaleString()}원 포함.` : ''),
                 leavePayoutTotal,
                 payslipPremium: typeof payslipPremium === 'undefined' ? null : payslipPremium,
                 scheduleVariance,
@@ -4592,7 +4630,8 @@
             if (!staffId) return alert('알바생을 먼저 선택해주세요.');
             const startDate = document.getElementById('adminSettlementStart').value;
             const endDate = document.getElementById('adminSettlementEnd').value;
-            const data = generatePayslipDataByPeriod(staffId, startDate, endDate);
+            const resigning = confirm('이번에 퇴사하는 알바인가요?\n\n[확인] 예: 마지막 주 주휴수당을 넣지 않아요\n[취소] 아니요: 평소대로 계산해요');
+            const data = generatePayslipDataByPeriod(staffId, startDate, endDate, { resigning });
             if (!data) return alert('급여 데이터를 불러올 수 없습니다.');
             activePayslipData = data;
             renderPayslipDOM(data);
@@ -5223,7 +5262,7 @@ function monthlyProrateRatio(startDate, endDate) {
 }
 function refreshPayslip() {
     if (!activePayslipData) return;
-    const d = generatePayslipDataByPeriod(activePayslipData.staffId, activePayslipData.startDate, activePayslipData.endDate);
+    const d = generatePayslipDataByPeriod(activePayslipData.staffId, activePayslipData.startDate, activePayslipData.endDate, { resigning: !!activePayslipData.resigning });
     if (d) { activePayslipData = d; renderPayslipDOM(d); }
 }
 function resetPsTax() { window.__psIncomeTax = null; const el = document.getElementById('psIncomeTaxInput'); if (el) el.value = ''; }
