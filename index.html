@@ -205,11 +205,12 @@
                         <label class="block text-xs font-semibold text-gray-600 mb-1">매장 연결 코드</label>
                         <div class="flex space-x-2">
                             <input type="text" id="staffStoreCodeInput" placeholder="사장님께 안내받은 코드 입력" class="flex-1 bg-gray-50 border border-gray-300 rounded-xl p-3 text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none">
-                            <button onclick="connectStoreCode()" class="bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs px-3.5 rounded-xl transition">
+                            <button id="staffStoreConnectBtn" onclick="connectStoreCode()" class="bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs px-3.5 rounded-xl transition">
                                 조회
                             </button>
                         </div>
-                        <p class="text-[11px] text-gray-400 mt-1">* 매장 코드는 휴대폰에 보관됩니다. 직원 로그인 코드는 별도로 입력하세요.</p>
+                        <p id="staffStoreLinked" class="hidden text-[11px] text-emerald-700 font-bold mt-1">✓ 매장 연결 완료(문자로 받은 매장) <button type="button" onclick="staffStoreUnlock()" class="ml-1 font-normal text-gray-500 underline">직접 입력</button></p>
+                        <p id="staffStoreHelp" class="text-[11px] text-gray-400 mt-1">* 매장 코드는 휴대폰에 보관됩니다. 직원 로그인 코드는 별도로 입력하세요.</p>
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-gray-600 mb-1">직원 로그인 코드</label>
@@ -1858,6 +1859,22 @@
             const el = document.getElementById('staffLinkNotice');
             if (el) { el.textContent = note || ''; el.classList.toggle('hidden', !note); }
         }
+        // 문자 링크의 매장으로 연결: 입력칸 잠금 + [조회] 숨김(알바는 비밀번호만)
+        function staffStoreLock(code) {
+            const input = document.getElementById('staffStoreCodeInput');
+            input.value = code; input.readOnly = true; input.classList.add('bg-emerald-50');
+            document.getElementById('staffStoreConnectBtn').classList.add('hidden');
+            document.getElementById('staffStoreLinked').classList.remove('hidden');
+            document.getElementById('staffStoreHelp').classList.add('hidden');
+        }
+        function staffStoreUnlock() {
+            const input = document.getElementById('staffStoreCodeInput');
+            input.readOnly = false; input.classList.remove('bg-emerald-50');
+            document.getElementById('staffStoreConnectBtn').classList.remove('hidden');
+            document.getElementById('staffStoreLinked').classList.add('hidden');
+            document.getElementById('staffStoreHelp').classList.remove('hidden');
+            input.focus();
+        }
         async function staffLinkPrepare() {
             let prevName = '';
             try { prevName = auth.currentUser ? (localStorage.getItem('last_login_name') || '') : ''; } catch (_) {}
@@ -1868,7 +1885,8 @@
             } catch (_) {}
             if (STAFF_LINK.store) ownerUid = STAFF_LINK.store;
             staffLinkSetExpected(STAFF_LINK.code);
-            document.getElementById('staffStoreCodeInput').value = STAFF_LINK.store || localStorage.getItem('connected_store_code') || '';
+            if (STAFF_LINK.store) staffStoreLock(STAFF_LINK.store);
+            else document.getElementById('staffStoreCodeInput').value = localStorage.getItem('connected_store_code') || '';
             document.getElementById('staffLoginCode').value = STAFF_LINK.code;
             document.getElementById('staffPassword').value = '';
             STAFF_LINK.note = !STAFF_LINK.code ? '링크의 직원 코드가 올바르지 않아요. 사장님께 받은 직원 코드 8자리를 직접 넣어 주세요.'
@@ -1954,7 +1972,7 @@
                     if (!mapping.exists || mapping.data().active !== true || mapping.data().staffId !== staff.id) {
                         throw new Error('직원 계정 권한이 비활성화되었습니다. 사장님께 문의해 주세요.');
                     }
-                    currentUser = { role: 'staff', id: staff.id, name: staff.name, wage: Number(staff.wage || 0), uid: user.uid };
+                    currentUser = { role: 'staff', id: staff.id, name: staff.name, wage: Number(staff.wage || 0), uid: user.uid, storeUid: ownerUid };
                     showDashboard();
                     initRealtimeListeners();
                 } catch (error) {
@@ -1982,6 +2000,8 @@
         }
 
         function completeAdminLogin(user) {
+            ownerUid = user.uid;   // 기기에 남은 다른 매장 코드가 섞이지 않게 사장님 본인 uid로 고정
+            try { localStorage.setItem('connected_store_code', user.uid); } catch (_) {}
             currentUser = { role: 'admin', name: user.displayName || '사장님', uid: user.uid };
             document.getElementById('adminStoreCodeText').textContent = user.uid;
             showDashboard();
@@ -2021,6 +2041,17 @@
             }
         }
 
+        // V50.4: 문자·링크·화면에 내보내는 매장 코드는 이 함수 하나로만. 로그인으로 검증된 값만 쓰고
+        // localStorage·URL·이전 기기 값(ownerUid에 섞일 수 있음)은 쓰지 않음. 확인 못 하면 '' → 부른 쪽이 중단
+        function storeCodeForMessage() {
+            if (isStaffDemoMode) return 'demo-store';   // 체험 예외(화면 표시는 DEMO-STORE)
+            const u = auth.currentUser;
+            if (!u || !currentUser) return '';
+            if ((u.providerData || []).some(p => p.providerId === 'google.com')) return currentUser.role === 'admin' && currentUser.uid === u.uid ? u.uid : '';
+            return currentUser.role === 'staff' && currentUser.uid === u.uid && currentUser.storeUid ? currentUser.storeUid : '';
+        }
+        const STORE_CODE_MISSING_MSG = '매장 코드를 확인할 수 없습니다. 다시 로그인해 주세요.';
+
         function getDBRef(collectionName) {
             if (!ownerUid || !auth.currentUser || !currentUser) throw new Error('로그인 후 이용할 수 있습니다.');
             if (currentUser.role === 'admin' && auth.currentUser.uid !== ownerUid) throw new Error('관리자 권한을 확인할 수 없습니다.');
@@ -2039,8 +2070,9 @@
         }
 
         function copyStoreCode() {
-            if (!ownerUid) return;
-            navigator.clipboard.writeText(ownerUid).then(() => {
+            const code = storeCodeForMessage();
+            if (!code) return alert(STORE_CODE_MISSING_MSG);
+            navigator.clipboard.writeText(code).then(() => {
                 alert('매장 전용 코드가 복사되었습니다!\n알바생들에게 공유해 주세요.');
             });
         }
@@ -2354,6 +2386,13 @@
         async function loginStaff() {
             const loginCode = document.getElementById('staffLoginCode').value.trim();
             const inputPw = document.getElementById('staffPassword').value;
+            // 화면에 보이는 매장 코드로 로그인([조회]를 안 눌렀어도 입력칸 값이 기준 — 보이는 값과 쓰는 값이 달라지지 않게)
+            const typedStore = document.getElementById('staffStoreCodeInput').value.trim();
+            if (typedStore && typedStore !== ownerUid) {
+                if (!/^[A-Za-z0-9_-]{20,128}$/.test(typedStore)) return alert('매장 연결 코드 형식이 올바르지 않습니다. 사장님께 코드를 다시 확인해 주세요.');
+                ownerUid = typedStore;
+                try { localStorage.setItem('connected_store_code', typedStore); } catch (_) {}
+            }
             if (!ownerUid) return alert('먼저 매장 연결 코드를 입력해 주세요.');
             if (!/^\d{8}$/.test(loginCode)) return alert('직원 로그인 코드 8자리를 입력해 주세요.');
             if (!inputPw) return alert('비밀번호를 입력해 주세요.');
@@ -4920,8 +4959,10 @@
             const newPassword = prompt(`${staff.name} 직원의 새 임시 비밀번호를 입력하세요. (8자 이상)`);
             if (newPassword === null) return;
             if (newPassword.length < 8) return alert('비밀번호는 8자 이상이어야 합니다.');
+            const storeUid = storeCodeForMessage();   // 새 직원 로그인 계정은 사장님 본인 매장으로만
+            if (!storeUid || storeUid !== ownerUid) return alert(STORE_CODE_MISSING_MSG);
             const newLoginCode = String(crypto.getRandomValues(new Uint32Array(1))[0] % 90000000 + 10000000);
-            const email = staffAuthEmail(ownerUid, newLoginCode, 1);
+            const email = staffAuthEmail(storeUid, newLoginCode, 1);
             try {
                 const credential = await staffProvisioningAuth.createUserWithEmailAndPassword(email, newPassword);
                 const oldUid = staff.authUid || null;
@@ -5068,8 +5109,8 @@
             const head = kind === 'amend' ? `[솔로운영 근태관리] ${name}님, 변경된 근로계약서가 준비되었습니다.`
                 : kind === 'login' ? `[솔로운영 근태관리] ${name}님, 근태관리 앱 접속 정보를 안내드립니다.`
                 : `[솔로운영 근태관리] ${name}님, 근로계약서가 준비되었습니다.`;
-            const guide = kind === 'login' ? '아래 주소로 들어가 매장 코드·직원 코드·비밀번호를 넣고 로그인해 주세요.'
-                : '아래 주소로 들어가 매장 코드·직원 코드·비밀번호를 넣고 근로계약서에 서명해 주세요.';
+            const guide = kind === 'login' ? '아래 링크를 누르고 비밀번호만 넣으면 바로 로그인돼요.'
+                : '아래 링크를 누르고 비밀번호만 넣으면 바로 로그인돼요. 들어가서 근로계약서에 서명해 주세요.';
             return [head, guide,
                 `▶ 바로 열기: ${STAFF_INVITE_APP_URL}?staff=${encodeURIComponent(loginCode)}&store=${encodeURIComponent(storeCode)}`,
                 `▶ 앱 주소: ${STAFF_INVITE_APP_URL}`,
@@ -5080,6 +5121,8 @@
         }
         function openStaffInviteModal(staffId, opts = {}) {
             if (!currentUser || currentUser.role !== 'admin') return alert('관리자만 이용할 수 있습니다.');
+            const storeCode = storeCodeForMessage();
+            if (!storeCode) return alert(STORE_CODE_MISSING_MSG);
             const staff = staffList.find(s => s.id === staffId) || recentNewStaff[staffId];
             const name = (staff && staff.name) || opts.name || '';
             const loginCode = staff && staff.loginCode;
@@ -5093,7 +5136,7 @@
             saved.textContent = opts.savedMsg || ''; saved.classList.toggle('hidden', !opts.savedMsg);
             document.getElementById('staffInvitePhone').value = opts.phone || (staff && staff.phone) || '';
             document.getElementById('staffInvitePassword').value = password;
-            document.getElementById('staffInviteBody').value = buildStaffInviteMessage({ name, kind, storeCode: ownerUid, loginCode, password });
+            document.getElementById('staffInviteBody').value = buildStaffInviteMessage({ name, kind, storeCode, loginCode, password });
             const platform = staffInvitePlatform();
             const notice = document.getElementById('staffInviteDeviceNotice');
             notice.textContent = isStaffDemoMode ? '체험 모드에서는 문자 앱으로 넘어가지 않습니다. 본문과 링크를 미리 볼 수 있어요.'
@@ -7155,7 +7198,7 @@ body.sk #staffContractAlert:has(#staffContractBtn.bg-red-500) h4::after{content:
         <button type="button" data-act="credit">✦ 크레딧<small id="v50CreditBal"></small></button>
         <a href="https://craftburgers1.github.io/BUSINESS/" target="_blank" rel="noopener noreferrer">📒 가계부 ↗</a>
         <button type="button" data-fn="logout">로그아웃</button>
-        <p class="v50-ver">근태관리 v50.3</p>
+        <p class="v50-ver">근태관리 v50.4</p>
     </nav>
 </div>
 
@@ -7529,7 +7572,7 @@ function v50RenderStaffHead() {
         <p class="v50-sh-wage">${v50Esc(v50WageLine(staff))}</p>
         ${c && c.isStaffSigned !== true ? '<p class="v50-sh-wait"><span class="v50-dot"></span>알바생 서명 대기 중</p>' : ''}
         <div class="v50-codes">
-            <div><span>매장 코드</span><code>${v50Esc(isStaffDemoMode ? 'DEMO-STORE' : ownerUid)}</code><button type="button" data-v50copy="store">복사</button></div>
+            <div><span>매장 코드</span><code>${v50Esc(isStaffDemoMode ? 'DEMO-STORE' : (storeCodeForMessage() || '확인 필요'))}</code><button type="button" data-v50copy="store">복사</button></div>
             <div><span>직원 코드</span><code>${v50Esc(staff.loginCode || '-')}</code><button type="button" data-v50copy="staff">복사</button></div>
         </div>
         <div class="v50-bank" id="v50BankBox">${v50BankLine(staff)}</div>
@@ -7548,7 +7591,8 @@ document.getElementById('v50StaffHead').addEventListener('click', async e => {
     const cp = e.target.closest('[data-v50copy]');
     if (cp) {
         if (cp.dataset.v50copy === 'bank') return v50CopyAccount(staffId);
-        const text = cp.dataset.v50copy === 'store' ? ownerUid : staff.loginCode;
+        const text = cp.dataset.v50copy === 'store' ? storeCodeForMessage() : staff.loginCode;
+        if (!text) return alert(cp.dataset.v50copy === 'store' ? STORE_CODE_MISSING_MSG : '직원 코드가 없습니다.');
         try { await navigator.clipboard.writeText(text); alert(cp.dataset.v50copy === 'store' ? '매장 코드를 복사했어요' : '직원 코드를 복사했어요'); }
         catch (_) { prompt('아래 코드를 복사해 주세요.', text); }
         return;
@@ -7709,14 +7753,14 @@ function psSendNo() {
     const box = document.getElementById('psSendBox');
     box.innerHTML = '<div class="flex items-center justify-between gap-2"><p class="text-xs text-gray-600">보내지 않았어요. 확인한 뒤 보내려면 →</p><button type="button" onclick="psRenderSendAsk()" class="px-3 py-1.5 bg-gray-900 text-white text-xs font-bold rounded-full">알바에게 보내기</button></div>';
 }
-function payslipMessage(staff, d) {
+function payslipMessage(staff, d, storeCode) {
     const [ys, ms, ds] = d.startDate.split('-'), [ye, me] = d.endDate.split('-');
     const last = new Date(Date.UTC(+ye, +me, 0)).getUTCDate();
     const label = ds === '01' && ys === ye && ms === me && d.endDate.endsWith(String(last)) ? `${ys}년 ${Number(ms)}월` : `${d.startDate} ~ ${d.endDate}`;
     return [`[솔로운영 근태관리] ${staff.name}님, ${label} 급여명세서가 도착했습니다.`,
         `▶ 지급 기간: ${d.startDate} ~ ${d.endDate}`,
         `▶ 실지급액: ${Math.round(Number(d.netPay) || 0).toLocaleString()}원`,
-        `▶ 앱에서 확인: ${STAFF_INVITE_APP_URL}?staff=${encodeURIComponent(staff.loginCode || '')}&store=${encodeURIComponent(ownerUid || '')}`,
+        `▶ 앱에서 확인: ${STAFF_INVITE_APP_URL}?staff=${encodeURIComponent(staff.loginCode || '')}&store=${encodeURIComponent(storeCode)}`,
         '※ 앱 [내 급여·명세서]에서 언제든 다시 볼 수 있어요.'].join('\n');
 }
 // 렌더에 쓰는 값만 스냅샷으로(계좌·주민번호 등은 넣지 않음). 근무 기록도 그때 분·금액을 박아 둠
@@ -7732,7 +7776,9 @@ async function psSendYes() {
     const yes = document.getElementById('psSendYes'); if (yes) { if (yes.disabled) return; yes.disabled = true; yes.textContent = '보내는 중…'; }
     const id = `${staff.id}_${d.startDate}_${d.endDate}`, phone = String(staff.phone || '').trim();
     const doc = { staffId: staff.id, staffName: staff.name, periodStart: d.startDate, periodEnd: d.endDate, status: 'sent', phone, schemaVersion: 1, payload: payslipPayload(d) };
-    const body = payslipMessage(staff, d);
+    const storeCode = storeCodeForMessage();
+    if (!storeCode) { if (yes) { yes.disabled = false; yes.textContent = '네, 보내기'; } return alert(STORE_CODE_MISSING_MSG); }
+    const body = payslipMessage(staff, d, storeCode);
     if (isStaffDemoMode) {   // 체험: 서버 저장·문자 앱 이동 없이 화면에서만
         payslipList = payslipList.filter(x => x.id !== id).concat({ id, ...doc, sentAt: Date.now() });
         v50AfterView();
