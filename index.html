@@ -1371,7 +1371,7 @@
         <div class="bg-white rounded-2xl max-w-2xl w-full p-4 sm:p-6 shadow-2xl space-y-4 max-h-[95vh] flex flex-col">
             <div class="flex justify-between items-center border-b pb-3 no-print flex-shrink-0">
                 <h3 class="text-base sm:text-lg font-bold text-gray-900 flex items-center">
-                    <i class="fa-solid fa-file-invoice-dollar text-amber-500 mr-2"></i>급여명세서 미리보기
+                    <i class="fa-solid fa-file-invoice-dollar text-amber-500 mr-2"></i><span id="psModalTitle">급여명세서 미리보기</span>
                 </h3>
                 <button onclick="closePayslipModal()" class="text-gray-400 hover:text-gray-600 text-lg"><i class="fa-solid fa-xmark"></i></button>
             </div>
@@ -7660,6 +7660,9 @@ function openPayslipSnapshot(id) {
 // 명세서 창 위쪽: 사장님이 새로 뽑은 것이면 [보내기] 상자, 받은 스냅샷이면 읽기 전용 안내
 function psPrepareModal(data) {
     const snap = !!(data && data.__snapshot), admin = currentUser && currentUser.role === 'admin';
+    document.getElementById('psModalTitle').textContent = snap ? '받은 급여명세서' : '급여명세서 미리보기';
+    const period = document.getElementById('payslipPeriodNoticeText');
+    if (snap) period.textContent = period.textContent.replace('정산 기간은', '보낸 기간은');
     document.getElementById('psTaxBox').classList.toggle('hidden', snap || !admin);
     const note = document.getElementById('psSnapshotNote');
     const p = snap ? payslipList.find(x => x.staffId === data.staffId && x.periodStart === data.startDate && x.periodEnd === data.endDate) : null;
