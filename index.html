@@ -246,8 +246,8 @@
                     </div>
                     <p id="soloStaffTodayStatus" class="solo-today-status">아직 출근 기록이 없어요</p>
                     <div class="solo-today-grid">
-                        <div><p id="soloStaffHours" class="solo-kpi-num">0<small>시간</small> 0<small>분</small></p><p class="solo-kpi-cap">근무시간 · <span id="soloStaffPeriod"></span></p></div>
-                        <div><p id="soloStaffPay" class="solo-kpi-num">0<small>원</small></p><p class="solo-kpi-cap">예상 급여</p></div>
+                        <div><p id="soloStaffHours" class="solo-kpi-num">0<small>시간</small> 0<small>분</small></p><p class="solo-kpi-cap">이번 달 근무시간</p></div>
+                        <div><p id="soloStaffPay" class="solo-kpi-num">-</p><p class="solo-kpi-cap">최근 받은 명세서</p></div>
                     </div>
                 </div>
                 <div id="soloStaffPunch" class="solo-punch">
@@ -300,32 +300,10 @@
                         </div>
                     </div>
 
-                    <!-- 정산 기간 선택 필드 (알바생) -->
-                    <div class="bg-black/10 p-3 rounded-xl border border-white/20 text-xs space-y-2">
-                        <p class="font-bold text-amber-100 flex items-center"><i class="fa-solid fa-calculator mr-1.5"></i>맞춤 기간 급여 정산 설정</p>
-                        <div class="flex flex-wrap items-center gap-2">
-                            <input type="date" id="staffSettlementStart" class="bg-white text-gray-900 p-1.5 rounded-lg border font-bold">
-                            <span>~</span>
-                            <input type="date" id="staffSettlementEnd" class="bg-white text-gray-900 p-1.5 rounded-lg border font-bold">
-                            <button onclick="calculateStaffSettlement()" class="bg-slate-900 hover:bg-slate-800 text-amber-300 font-bold px-3 py-1.5 rounded-lg shadow transition">
-                                정산 실행
-                            </button>
-                        </div>
-                    </div>
-
-                    <div class="pt-2 border-t border-amber-400/40 flex justify-between items-end flex-wrap gap-2">
-                        <div>
-                            <p class="text-amber-100 text-[11px] sm:text-xs">지정 기간 총 예상 급여 (기본급 + 주휴수당 + 가산금)</p>
-                            <p id="staffTotalPayDisplay" class="text-2xl sm:text-3xl font-extrabold mt-0.5">0원</p>
-                            <button onclick="openStaffPayslipModal()" class="mt-2 bg-slate-900 hover:bg-slate-800 text-amber-300 font-bold text-xs px-3.5 py-2 rounded-lg shadow transition flex items-center gap-1.5">
-                                <i class="fa-solid fa-eye"></i>급여명세서 미리보기
-                            </button>
-                        </div>
-                        <div class="text-right">
-                            <p class="text-amber-100 text-[11px] sm:text-xs">지정 기간 총 근무시간</p>
-                            <p id="staffTotalHoursDisplay" class="text-xs sm:text-sm font-semibold mt-0.5">0시간 0분</p>
-                            <p id="staffWeeklyAllowanceDisplay" class="text-[10px] text-amber-100 font-medium mt-0.5">(주휴수당: 0원 / 가산금: 0원)</p>
-                        </div>
+                    <!-- V50.2: 내 급여명세서 = 사장님이 확인하고 보낸 것만(알바가 직접 기간을 골라 계산하는 화면 없음) -->
+                    <div class="bg-white text-gray-900 rounded-xl p-3 space-y-2" data-sk="dash">
+                        <p class="font-bold text-sm flex items-center"><i class="fa-solid fa-file-invoice-dollar text-amber-500 mr-1.5"></i>내 급여명세서</p>
+                        <div id="staffPayslipList" class="space-y-2"><p class="text-xs text-gray-500 py-2">급여명세서를 불러오는 중이에요…</p></div>
                     </div>
                 </div>
 
@@ -1408,7 +1386,10 @@
                 </div>
             </div>
 
-            <div class="no-print bg-gray-50 border rounded-lg p-2 text-xs space-y-1 flex-shrink-0">
+            <!-- V50.2: 사장님이 명세서를 확인한 뒤 알바에게 보내기(저장 → 문자) -->
+            <div id="psSendBox" class="hidden no-print flex-shrink-0 rounded-2xl border p-3 sm:p-4 space-y-2" role="region" aria-live="polite"></div>
+            <p id="psSnapshotNote" class="hidden no-print flex-shrink-0 text-xs text-gray-500"></p>
+            <div id="psTaxBox" class="no-print bg-gray-50 border rounded-lg p-2 text-xs space-y-1 flex-shrink-0">
     <div class="flex flex-wrap items-center gap-2"><label class="font-bold">소득세 (간이세액표 자동 조회)</label>
     <input type="number" min="0" id="psIncomeTaxInput" class="border rounded p-1.5 w-28" placeholder="자동" oninput="window.__psIncomeTax = this.value === '' ? null : Number(this.value); refreshPayslip()">
     <button type="button" class="px-2 py-1 border rounded text-[11px] bg-white" onclick="resetPsTax(); refreshPayslip()">자동값으로</button>
@@ -1765,7 +1746,7 @@
                         <li><b>매장 연결</b>: 로그인 화면 <b>[알바생 접속]</b> → 사장님이 준 <b>매장 연결 코드</b> 입력 → <b>[조회]</b>. 코드는 휴대폰에 저장됩니다.</li>
                         <li><b>로그인</b>: <b>직원 로그인 코드(숫자 8자리)</b>와 <b>비밀번호</b>를 넣고 <b>[알바생 로그인]</b>. 처음 로그인하면 내 개인정보 처리 안내가 나옵니다.</li>
                         <li><b>출퇴근 기록</b>: <b>[근무 시간 등록]</b>에서 <b>출근 일시</b>·<b>퇴근 일시</b>를 넣고(근무 달력의 날짜를 누르면 날짜가 채워짐) 휴게시간을 고른 뒤 <b>[근태 기록 제출하기]</b>. 야간·연장 근무라면 가산수당 칸에 체크하세요.</li>
-                        <li><b>내 급여</b>: 맨 위에서 정산 기간을 고르고 <b>[정산 실행]</b> → <b>[급여명세서 미리보기]</b> → 필요하면 <b>[급여명세서 PDF 저장하기]</b>.</li>
+                        <li><b>내 급여</b>: <b>[내 급여 · 명세서]</b>에 사장님이 확인하고 보낸 급여명세서만 쌓입니다. 항목을 누르면 그때 받은 명세서 그대로 보이고, 필요하면 <b>[급여명세서 PDF 저장하기]</b>. 새 명세서가 오면 문자로도 알려 드려요.</li>
                         <li><b>근로계약서</b>: 맨 위 알림의 <b>[계약서 확인 및 서명하기]</b> → 내용 확인 → 손가락으로 서명 → <b>[터치 서명 완료하기]</b>. 서명한 뒤에는 <b>[계약서 보기 / 다운로드]</b>로 언제든 볼 수 있습니다.</li>
                         <li><b>그 밖에</b>: <b>[휴가 신청 · 내역]</b>에서 휴가 신청, <b>알바 업무 체크리스트</b> 확인, <b>[내 근무이력 백업 (CSV)]</b>.</li>
                     </ol>
@@ -2400,19 +2381,6 @@
 
             if (currentUser.role === 'staff') {
                 document.getElementById('staffDashboard').classList.remove('hidden');
-                
-                const lastSettlementEnd = null; // 기본값은 항상 이번 달 1일
-                const now = new Date();
-                const todayStr = getKstDateKey(now);
-
-                if (lastSettlementEnd) {
-                    document.getElementById('staffSettlementStart').value = kstShiftDateKey(lastSettlementEnd, 1);
-                } else {
-                    const firstDayStr = `${getKstParts(now).monthKey}-01`;
-                    document.getElementById('staffSettlementStart').value = firstDayStr;
-                }
-                document.getElementById('staffSettlementEnd').value = todayStr;
-
                 renderStaffDashboard();
                 checkStaffContractAlert();
             } else {
@@ -3000,42 +2968,14 @@
             getDBRef('leaveRecords').doc(recordId).update(update).then(()=>alert(approve?'휴가 신청을 승인했습니다.':'휴가 신청을 반려했습니다.')).catch(err=>{console.error(err);alert('처리 실패: Firestore 보안 규칙을 확인하세요.');});
         }
 
-        function calculateStaffSettlement() {
-            renderStaffDashboard();
-            alert('설정한 기간으로 급여 정산이 완료되었습니다.');
-        }
-
         function renderStaffDashboard() {
             applyStaffContractBreakDefault();
             document.getElementById('staffNameDisplay').textContent = `${currentUser.name} 님`;
             document.getElementById('staffWageDisplay').textContent = `${currentUser.wage.toLocaleString()}원`;
 
-            const startDate = document.getElementById('staffSettlementStart').value;
-            const endDate = document.getElementById('staffSettlementEnd').value;
-
-            const myRecords = attendanceList.filter(r => {
-                if (r.staffId !== currentUser.id) return false;
-                return isRecordInDateRange(r.startTime, startDate, endDate);
-            });
-
-            let totalMinutes = 0;
-            let totalBasePay = 0;
-            let totalExtraPay = 0;
-
-            myRecords.forEach(r => {
-                totalMinutes += getRecordMinutes(r);
-                totalBasePay += getRecordBasePay(r);
-                totalExtraPay += getRecordExtraPay(r);
-            });
-
-            const weeklyAllowance = calculateWeeklyAllowance(myRecords, currentUser.wage);
-            const grandTotalPay = totalBasePay + totalExtraPay + weeklyAllowance;
-
-            document.getElementById('staffTotalHoursDisplay').textContent = `${Math.floor(totalMinutes/60)}시간 ${totalMinutes%60}분`;
-            document.getElementById('staffTotalPayDisplay').textContent = `${grandTotalPay.toLocaleString()}원`;
-            document.getElementById('staffWeeklyAllowanceDisplay').textContent = `(주휴수당: ${weeklyAllowance.toLocaleString()}원 / 가산금: ${totalExtraPay.toLocaleString()}원)`;
-
+            // 급여 금액은 사장님이 보낸 명세서로만 보여 줌(V50.2). 아래 표는 달력과 같은 달의 근무 기록
             const selectedMonth = document.getElementById('staffMonthPicker').value;
+            const myRecords = attendanceList.filter(r => r.staffId === currentUser.id && String(r.startTime || '').startsWith(selectedMonth));
             const monthRecordsMap = {};
             attendanceList.filter(r => r.staffId === currentUser.id && r.startTime.startsWith(selectedMonth)).forEach(r => {
                 const dateStr = r.startTime.split('T')[0];
@@ -3558,11 +3498,11 @@
             if (!currentUser || currentUser.role !== 'staff' || !document.getElementById('soloStaffToday')) return;
             document.getElementById('soloStaffName').textContent = currentUser.name;
             const text = id => document.getElementById(id).textContent;
-            const hm = text('staffTotalHoursDisplay').match(/(\d+)시간\s*(\d+)분/) || [0, 0, 0];
-            soloSetHtml('soloStaffHours', `${hm[1]}<small>시간</small> ${hm[2]}<small>분</small>`);
-            soloSetHtml('soloStaffPay', `${(parseInt(text('staffTotalPayDisplay').replace(/[^0-9-]/g, ''), 10) || 0).toLocaleString()}<small>원</small>`);
-            const md = id => String(document.getElementById(id).value || '').slice(5).replace('-', '.');
-            document.getElementById('soloStaffPeriod').textContent = `${md('staffSettlementStart')}~${md('staffSettlementEnd')}`;
+            const mk = getKstParts().monthKey;
+            const mins = attendanceList.filter(r => r.staffId === currentUser.id && String(r.startTime || '').startsWith(mk)).reduce((t, r) => t + getRecordMinutes(r), 0);
+            soloSetHtml('soloStaffHours', `${Math.floor(mins / 60)}<small>시간</small> ${mins % 60}<small>분</small>`);
+            const latest = typeof payslipSorted === 'function' ? payslipSorted()[0] : null;
+            soloSetHtml('soloStaffPay', latest ? `${Math.round(Number(latest.payload && latest.payload.netPay) || 0).toLocaleString()}<small>원</small>` : '-');
             const contract = getLatestStaffContract(currentUser.id, false);
             const pill = document.getElementById('soloStaffContractPill');
             pill.textContent = !contract ? '계약서 없음' : contract.isStaffSigned ? '서명 완료' : '서명 필요';
@@ -4682,16 +4622,6 @@
             };
         }
 
-        function openStaffPayslipModal() {
-            const startDate = document.getElementById('staffSettlementStart').value;
-            const endDate = document.getElementById('staffSettlementEnd').value;
-            const data = generatePayslipDataByPeriod(currentUser.id, startDate, endDate);
-            if (!data) return alert('급여 데이터를 불러올 수 없습니다.');
-            activePayslipData = data;
-            renderPayslipDOM(data);
-            openPayslipModalUI(data.startDate, data.endDate);
-        }
-
         function openAdminPayslipModal() {
             const staffId = document.getElementById('adminSelectedStaff').value;
             if (!staffId) return alert('알바생을 먼저 선택해주세요.');
@@ -4808,10 +4738,9 @@
             let fileName = '';
 
             if (currentUser.role === 'staff') {
-                const startDate = document.getElementById('staffSettlementStart').value;
-                const endDate = document.getElementById('staffSettlementEnd').value;
-                recordsToExport = attendanceList.filter(r => r.staffId === currentUser.id && isRecordInDateRange(r.startTime, startDate, endDate));
-                fileName = `근무기록백업_${currentUser.name}_${startDate}~${endDate}.csv`;
+                const month = document.getElementById('staffMonthPicker').value;
+                recordsToExport = attendanceList.filter(r => r.staffId === currentUser.id && String(r.startTime || '').startsWith(month));
+                fileName = `근무기록백업_${currentUser.name}_${month}.csv`;
             } else {
                 const selectedMonth = document.getElementById('adminMonthPicker').value;
                 recordsToExport = attendanceList.filter(r => r.startTime.startsWith(selectedMonth));
@@ -5389,8 +5318,6 @@ generatePayslipDataByPeriod = function (staffId, startDate, endDate) {
 };
 const __origRenderPayslip = renderPayslipDOM;
 renderPayslipDOM = function (data) { __origRenderPayslip(data); renderDeductionsDOM(data); };
-const __origStaffSlip = openStaffPayslipModal;
-openStaffPayslipModal = function () { resetPsTax(); __origStaffSlip(); };
 const __origAdminSlip = openAdminPayslipModal;
 openAdminPayslipModal = function () { resetPsTax(); __origAdminSlip(); };
 
@@ -5499,7 +5426,7 @@ function ensureAttendanceFrom(dateStr) {
 // 화면에서 선택한 기간(정산 시작일·월 선택) 중 가장 이른 날짜에서 여유 일수를 뺀 날짜
 function attendanceNeededFrom() {
     if (!currentUser) return null;
-    const ids = currentUser.role === 'admin' ? [['adminSettlementStart', 'd'], ['adminMonthPicker', 'm']] : [['staffSettlementStart', 'd'], ['staffMonthPicker', 'm']];
+    const ids = currentUser.role === 'admin' ? [['adminSettlementStart', 'd'], ['adminMonthPicker', 'm']] : [['staffMonthPicker', 'm']];
     const vals = [];
     ids.forEach(([id, kind]) => {
         const v = (document.getElementById(id) || {}).value || '';
@@ -5532,7 +5459,7 @@ const __origRenderStaffDash = renderStaffDashboard;
 renderStaffDashboard = function () { guardAttendanceRange(() => renderStaffDashboard()); return __origRenderStaffDash.apply(this, arguments); };
 
 // 급여명세서·CSV·일괄입력: 필요한 기간이 다 불러와진 뒤에만 실행 (불러오지 못하면 중단)
-['openStaffPayslipModal', 'openAdminPayslipModal', 'exportAttendanceToCSV', 'bulkEnterContractAttendance'].forEach(name => {
+['openAdminPayslipModal', 'exportAttendanceToCSV', 'bulkEnterContractAttendance'].forEach(name => {
     const orig = window[name];
     if (typeof orig !== 'function') return;
     window[name] = async function () {
@@ -5638,8 +5565,8 @@ const LEGAL_DOCS = {
     ['제16조 (분쟁 해결)', `서비스 이용과 관련한 분쟁은 먼저 운영자(${OPERATOR_EMAIL})에 문의해 협의합니다. 협의되지 않으면 대한민국 법을 준거법으로 하고, 민사소송법상 관할 법원에서 해결합니다.`],
     ['부칙', '이 약관은 2026년 12월 15일부터 시행합니다. (최초 제정 2026년 11월 1일, 개정 2026년 12월 15일: 직원 급여 계좌 항목 추가, 가계부 연동 요약의 성격 명시)']
   ]},
-  privacy: { title: '개인정보처리방침 (시행일 2026년 12월 15일)', items: [
-    ['1. 처리하는 개인정보와 목적', `${OPERATOR_NAME}(이하 "서비스")는 사장님의 근태·급여·근로계약 관리를 돕는 도구이며, 서비스 운영에 필요한 최소한의 개인정보만 처리합니다. 주민등록번호 등 고유식별정보와 민감정보를 입력받는 칸은 없으며, 자유 입력란에도 입력하지 마세요. 계좌번호는 예외적으로 직원 본인의 급여 지급 계좌 한 개만, 사장님이 선택해서 입력할 수 있습니다.\n- 사장님 계정: Google 계정의 이름, 이메일, 고유 식별자(UID) / 회원 식별, 매장별 데이터 분리 / 탈퇴 시까지\n- 사장님 입력 정보: 매장명, 주소, 대표자명, 대표 연락처, 사업장 규모 설정 / 근로계약서·급여명세서 작성, 연차 기준 적용 / 탈퇴 시까지\n- 직원 정보: 이름, 주소, 전화번호, 시급, 정기 근무 요일·시간 / 근태·급여·계약 관리 / 직원 삭제 또는 사장님 탈퇴 시까지\n- 급여 지급 계좌(선택): 은행명, 계좌번호 / 급여 이체 확인, 사장님 화면의 급여명세서·직원 상세 표시와 계좌번호 복사 / 재직 중, 그리고 사장님이 계좌를 지우거나 직원을 삭제할 때까지(직원이 삭제를 요청하면 지체 없이 삭제)\n- 직원 로그인: 로그인 코드, 비밀번호(인증 서비스가 암호화하여 보관), 내부 식별용 가상 이메일 / 직원 본인 확인 / 직원 삭제 또는 사장님 탈퇴 시까지\n- 근태·급여 기록: 출퇴근 시각, 휴게시간, 근무시간, 적용 시급, 산정 급여, 가산수당 내용, 수정 이력 / 근태 집계, 급여·보험료·원천징수 계산 / 직원 삭제 또는 사장님 탈퇴 시까지\n- 근로계약서: 계약 조건(임금, 근로시간, 근무요일, 업무, 사회보험 적용 여부 등), 전자서명 이미지, 서명 시각 / 계약 체결·보관 / 직원 삭제 후에도 사장님 계정에 남으며, 사장님의 법정 보존 의무는 근로관계가 끝난 날부터 3년\n- 휴가 기록: 연차·휴가 사용, 신청, 승인 이력 / 연차 관리 / 직원 삭제 또는 사장님 탈퇴 시까지\n- 자동 수집: 기기 브라우저 저장소(연결 매장 코드, 기본 매장 정보 등), 접속 기록, 광고 스크립트가 수집하는 정보 / 편의 기능, 서비스 안정, 광고 제공 / 기기에서 삭제할 때까지\n급여명세서는 별도로 저장하지 않고 입력된 기록으로 화면에서 계산해 보여줍니다.`],
+  privacy: { title: '개인정보처리방침 (시행일 2026년 12월 16일)', items: [
+    ['1. 처리하는 개인정보와 목적', `${OPERATOR_NAME}(이하 "서비스")는 사장님의 근태·급여·근로계약 관리를 돕는 도구이며, 서비스 운영에 필요한 최소한의 개인정보만 처리합니다. 주민등록번호 등 고유식별정보와 민감정보를 입력받는 칸은 없으며, 자유 입력란에도 입력하지 마세요. 계좌번호는 예외적으로 직원 본인의 급여 지급 계좌 한 개만, 사장님이 선택해서 입력할 수 있습니다.\n- 사장님 계정: Google 계정의 이름, 이메일, 고유 식별자(UID) / 회원 식별, 매장별 데이터 분리 / 탈퇴 시까지\n- 사장님 입력 정보: 매장명, 주소, 대표자명, 대표 연락처, 사업장 규모 설정 / 근로계약서·급여명세서 작성, 연차 기준 적용 / 탈퇴 시까지\n- 직원 정보: 이름, 주소, 전화번호, 시급, 정기 근무 요일·시간 / 근태·급여·계약 관리 / 직원 삭제 또는 사장님 탈퇴 시까지\n- 급여 지급 계좌(선택): 은행명, 계좌번호 / 급여 이체 확인, 사장님 화면의 급여명세서·직원 상세 표시와 계좌번호 복사 / 재직 중, 그리고 사장님이 계좌를 지우거나 직원을 삭제할 때까지(직원이 삭제를 요청하면 지체 없이 삭제)\n- 직원 로그인: 로그인 코드, 비밀번호(인증 서비스가 암호화하여 보관), 내부 식별용 가상 이메일 / 직원 본인 확인 / 직원 삭제 또는 사장님 탈퇴 시까지\n- 근태·급여 기록: 출퇴근 시각, 휴게시간, 근무시간, 적용 시급, 산정 급여, 가산수당 내용, 수정 이력 / 근태 집계, 급여·보험료·원천징수 계산 / 직원 삭제 또는 사장님 탈퇴 시까지\n- 근로계약서: 계약 조건(임금, 근로시간, 근무요일, 업무, 사회보험 적용 여부 등), 전자서명 이미지, 서명 시각 / 계약 체결·보관 / 직원 삭제 후에도 사장님 계정에 남으며, 사장님의 법정 보존 의무는 근로관계가 끝난 날부터 3년\n- 휴가 기록: 연차·휴가 사용, 신청, 승인 이력 / 연차 관리 / 직원 삭제 또는 사장님 탈퇴 시까지\n- 자동 수집: 기기 브라우저 저장소(연결 매장 코드, 기본 매장 정보 등), 접속 기록, 광고 스크립트가 수집하는 정보 / 편의 기능, 서비스 안정, 광고 제공 / 기기에서 삭제할 때까지\n- 발송한 급여명세서: 사장님이 직원에게 보낸 급여명세서(지급 기간, 지급·공제 금액, 근무시간 내역, 발송 시각, 발송한 전화번호) / 직원 본인 확인용 열람 / 직원 삭제 또는 사장님 탈퇴 시까지\n사장님이 보내지 않은 급여명세서는 저장하지 않고 입력된 기록으로 화면에서 계산해 보여줍니다. 발송한 급여명세서에는 계좌번호를 넣지 않습니다.`],
     ['2. 처리 구조', '직원 정보는 사장님이 입력하고 관리하므로 처리 목적과 방법을 정하는 주체는 사장님이고, 운영자는 사장님의 매장 데이터를 보관·처리하는 시스템을 제공합니다.\n- 사장님 계정 정보: 운영자가 직접 수집·이용하는 개인정보처리자입니다.\n- 직원·근태·계약 데이터: 사장님이 개인정보처리자이며, 운영자는 사장님의 지시 범위 안에서 보관·저장만 합니다. 사장님은 직원에게 이 처리를 안내해야 합니다.\n- 운영자의 열람: 운영자는 장애 대응 등 불가피한 경우와 사장님의 요청이 있는 경우에만 매장 데이터를 열람하며, 필요한 최소 범위로 제한합니다.'],
     ['3. 제3자 제공·처리 위탁·국외 이전', '운영자는 이용자의 개인정보를 제3자에게 제공하지 않습니다. 다만 법령에 따른 요구가 있는 경우는 예외입니다.\n서비스는 아래 업체의 인증·데이터베이스·호스팅 인프라를 사용하며, 서비스를 이용하면 해당 정보가 네트워크로 전송되어 저장됩니다.\n- 수탁자·이전받는 자: Google LLC (Firebase: 인증, Cloud Firestore, 호스팅)\n- 위탁하는 업무: 로그인 인증, 데이터 저장·조회\n- 이전되는 항목: 이 방침 제1항의 모든 항목\n- 이전 국가: 미국\n- 이전 시기·방법: 서비스 이용 시 네트워크를 통한 전송\n- 이용 목적·보유 기간: 서비스 제공을 위한 저장·인증, 이용자 탈퇴 또는 삭제 시까지\n- 거부 방법·불이익: 이전을 원치 않으면 서비스를 이용할 수 없습니다.'],
     ['4. 파기', '보유 기간이 지났거나 처리 목적이 끝난 정보는 지체 없이 삭제합니다. 사장님이 직원을 삭제하거나 탈퇴하면 해당 매장 데이터를 삭제합니다. 법령에 따라 보존해야 하는 정보는 별도로 분리해 보관한 뒤 기간이 끝나면 삭제합니다. 다만 직원을 삭제해도 그 직원의 근로계약서는 지우지 않고 사장님 계정에 남기며, 사장님이 보존 기간(근로관계 종료일부터 3년)이 지난 뒤 직접 삭제할 수 있습니다.'],
@@ -5648,10 +5575,10 @@ const LEGAL_DOCS = {
     ['7. 자동 수집과 광고', '서비스는 기기 브라우저 저장소에 연결 매장 코드와 기본 매장 정보 등을 저장해 입력을 덜어 줍니다. 브라우저 설정에서 삭제할 수 있으며, 삭제하면 다시 입력해야 합니다. 또한 서비스에는 외부 광고(쿠팡 파트너스)가 포함되어 있어 광고 제공업체가 쿠키 등을 수집할 수 있습니다. 브라우저 설정으로 거부할 수 있습니다. 광고와 함께 쿠팡 파트너스 대가성 문구가 서비스 화면에 표시됩니다.'],
     ['8. 개인정보 보호책임자', `${OPERATOR_NAME} 대표자 / 연락처 ${OPERATOR_EMAIL}`],
     ['9. 권익 침해 구제', `개인정보 침해신고센터(privacy.kisa.or.kr, 118), 개인정보 분쟁조정위원회(kopico.go.kr, 1833-6972) 등에 도움을 요청할 수 있습니다. 먼저 운영자(${OPERATOR_EMAIL})에게 이메일로 문의하셔도 됩니다.`],
-    ['10. 방침 개정', '방침을 바꿀 때는 시행 7일 전(이용자에게 불리한 변경은 30일 전)에 서비스 안에 공지하고, 이용자에게 불리한 변경은 다시 동의를 받습니다. 시행일: 2026년 12월 15일 (최초 제정 2026년 11월 1일, 개정 2026년 12월 15일: 급여 지급 계좌 항목 추가)']
+    ['10. 방침 개정', '방침을 바꿀 때는 시행 7일 전(이용자에게 불리한 변경은 30일 전)에 서비스 안에 공지하고, 이용자에게 불리한 변경은 다시 동의를 받습니다. 시행일: 2026년 12월 16일 (최초 제정 2026년 11월 1일, 개정 2026년 12월 15일: 급여 지급 계좌 항목 추가, 개정 2026년 12월 16일: 발송한 급여명세서 보관)']
   ]},
   staff: { title: '내 개인정보 처리 안내', items: [
-    ['어떤 정보가 저장되나요', '이름, 주소, 전화번호, 급여 지급 계좌(사장님이 입력한 경우), 시급, 정기 근무 요일·시간, 출퇴근 기록, 휴게시간, 산정 급여, 휴가 기록, 근로계약서(전자서명 포함), 로그인 코드와 비밀번호(암호화)가 저장됩니다.'],
+    ['어떤 정보가 저장되나요', '이름, 주소, 전화번호, 급여 지급 계좌(사장님이 입력한 경우), 사장님이 보낸 급여명세서, 시급, 정기 근무 요일·시간, 출퇴근 기록, 휴게시간, 산정 급여, 휴가 기록, 근로계약서(전자서명 포함), 로그인 코드와 비밀번호(암호화)가 저장됩니다.'],
     ['누가 처리하나요', `내 정보를 입력하고 관리하는 주체는 근무하는 매장의 사장님이며, ${OPERATOR_NAME}은 사장님의 지시 범위 안에서 데이터를 보관하는 시스템을 제공합니다. 정보는 Google Firebase(미국)에 저장됩니다.`],
     ['얼마나 보관되나요', '직원 삭제 또는 사장님 탈퇴 시까지 보관되며, 근로계약서는 법정 보존을 위해 근로관계가 끝난 뒤 3년까지 사장님이 보관할 수 있습니다.'],
     ['내 권리', `내 정보의 열람·정정·삭제를 사장님에게 요청할 수 있고, 해결되지 않으면 운영자(${OPERATOR_EMAIL})에게 요청할 수 있습니다. 로그인한 직원은 본인 기록만 조회할 수 있습니다.`]
@@ -7225,6 +7152,7 @@ body.sk #staffContractAlert:has(#staffContractBtn.bg-red-500) h4::after{content:
         <button type="button" data-act="credit">✦ 크레딧<small id="v50CreditBal"></small></button>
         <a href="https://craftburgers1.github.io/BUSINESS/" target="_blank" rel="noopener noreferrer">📒 가계부 ↗</a>
         <button type="button" data-fn="logout">로그아웃</button>
+        <p class="v50-ver">근태관리 v50.2</p>
     </nav>
 </div>
 
@@ -7360,6 +7288,9 @@ body .v50-bank button.is-link{background:transparent!important;border:0!importan
 .v50-bank-form{display:grid;grid-template-columns:minmax(0,110px) minmax(0,1fr);gap:8px;width:100%}
 body.sk .v50-bank-form select,body.sk .v50-bank-form input{min-height:44px!important;border-radius:12px!important;font-size:15px!important}
 .v50-bank-err{width:100%;font-size:12px;color:var(--danger)}
+.v50-slips{margin-top:8px;background:rgba(234,230,223,.6);border-radius:16px;padding:12px;display:grid;gap:8px}
+.v50-slips>span{font-size:11px;color:var(--muted);letter-spacing:.04em}
+.v50-ver{margin:14px 12px 0;font-size:11px;color:var(--muted);font-family:var(--mono)}
 .v50-bank-err:empty{display:none}
 .v50-sh-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 body .v50-sh-acts button.is-main{background:var(--espresso)!important;color:var(--on-dark)!important;border-color:var(--espresso)!important}
@@ -7579,6 +7510,7 @@ function v50RenderStaffHead() {
             <div><span>직원 코드</span><code>${v50Esc(staff.loginCode || '-')}</code><button type="button" data-v50copy="staff">복사</button></div>
         </div>
         <div class="v50-bank" id="v50BankBox">${v50BankLine(staff)}</div>
+        ${v50SentPayslipsHtml(staff)}
         <div class="v50-sh-acts">
             ${c ? '<button type="button" class="is-main" data-v50act="view">계약서 보기</button><button type="button" data-v50act="pdf">PDF</button>'
                 : '<button type="button" class="is-main" data-v50act="write">계약서 작성</button>'}
@@ -7686,6 +7618,176 @@ function v50SettleBank() {
         } catch (e) { console.error(e); }
         return r;
     };
+})();
+
+/* ── V50.2: 급여명세서 발송 — users/{ownerUid}/payslips/{staffId}_{시작}_{끝} 스냅샷(사장님만 쓰기, 알바는 본인 것만 읽기) ──
+   서버 쿼리는 where('staffId') 하나 또는 조건 없음만 씀(복합 색인 불필요). 정렬은 받은 배열에서. */
+let payslipList = [], payslipState = 'idle', payslipErr = '';
+function payslipTime(p) { const t = p && p.sentAt; return t && typeof t.toMillis === 'function' ? t.toMillis() : (Number(t) || Date.parse(t) || 0); }
+function payslipSorted(staffId) {
+    return payslipList.filter(p => !staffId || p.staffId === staffId)
+        .sort((a, b) => String(b.periodEnd).localeCompare(String(a.periodEnd)) || payslipTime(b) - payslipTime(a));
+}
+function payslipDateText(p) { const t = payslipTime(p); if (!t) return '보내는 중'; const k = getKstParts(new Date(t)); return `${k.dateKey.slice(5).replace('-', '.')} 보냄`; }
+function payslipNet(p) { return Math.round(Number(p && p.payload && p.payload.netPay) || 0); }
+function payslipRowsHtml(rows, owner) {
+    return rows.map(p => `<div class="flex items-center gap-2">
+        <button type="button" data-slip="${v50Esc(p.id)}" class="flex-1 min-w-0 text-left rounded-xl border border-gray-200 bg-white px-3 py-2.5 hover:bg-amber-50">
+            <span class="block text-[13px] font-bold text-gray-900">${v50Esc(p.periodStart)} ~ ${v50Esc(p.periodEnd)}</span>
+            <span class="block text-[11px] text-gray-500 mt-0.5">실지급 <b class="text-gray-900">${payslipNet(p).toLocaleString()}원</b> · ${payslipDateText(p)}</span>
+        </button>${owner ? `<button type="button" data-resend="${v50Esc(p.id)}" class="shrink-0 text-[12px] font-bold px-3 py-2 rounded-full border border-gray-300 bg-white">다시 보내기</button>` : ''}</div>`).join('');
+}
+function payslipStateHtml(owner) {
+    if (payslipState === 'loading' || payslipState === 'idle') return '<p class="text-xs text-gray-500 py-2">급여명세서를 불러오는 중이에요…</p>';
+    if (payslipState === 'error') return `<p class="text-xs text-red-700 bg-red-50 border border-red-200 rounded-xl p-3 leading-relaxed">급여명세서를 불러오지 못했어요 (${v50Esc(payslipErr)}).<br>${owner ? '보안규칙 게시가 필요할 수 있어요.' : '잠시 뒤 다시 열어 보고, 계속되면 사장님께 알려 주세요.'}</p>`;
+    return '';
+}
+function renderStaffPayslipList() {
+    const box = document.getElementById('staffPayslipList'); if (!box || !currentUser || currentUser.role !== 'staff') return;
+    const rows = payslipSorted(currentUser.id);
+    box.innerHTML = payslipStateHtml(false) || (rows.length ? payslipRowsHtml(rows, false)
+        : '<div class="text-center py-4"><p class="text-sm font-bold text-gray-700">아직 받은 급여명세서가 없어요</p><p class="text-xs text-gray-500 mt-1">사장님이 보내면 여기에서 바로 확인할 수 있어요</p></div>');
+}
+// 받은(보낸) 명세서를 그때 값 그대로 보기 — 다시 계산하지 않음
+function openPayslipSnapshot(id) {
+    const p = payslipList.find(x => x.id === id); if (!p || !p.payload) return;
+    const data = { ...p.payload, staffId: p.staffId, startDate: p.periodStart, endDate: p.periodEnd, __snapshot: true };
+    activePayslipData = data;
+    renderPayslipDOM(data);
+    openPayslipModalUI(p.periodStart, p.periodEnd);
+    psPrepareModal(data);
+}
+// 명세서 창 위쪽: 사장님이 새로 뽑은 것이면 [보내기] 상자, 받은 스냅샷이면 읽기 전용 안내
+function psPrepareModal(data) {
+    const snap = !!(data && data.__snapshot), admin = currentUser && currentUser.role === 'admin';
+    document.getElementById('psTaxBox').classList.toggle('hidden', snap || !admin);
+    const note = document.getElementById('psSnapshotNote');
+    const p = snap ? payslipList.find(x => x.staffId === data.staffId && x.periodStart === data.startDate && x.periodEnd === data.endDate) : null;
+    note.textContent = snap ? `${p ? payslipDateText(p).replace(' 보냄', '') + '에 보낸' : '보낸'} 급여명세서예요. 그때 금액 그대로 보여 드려요.` : '';
+    note.classList.toggle('hidden', !snap);
+    const box = document.getElementById('psSendBox');
+    box.classList.toggle('hidden', snap || !admin);
+    if (!snap && admin) psRenderSendAsk();
+}
+function psStaff() { return activePayslipData && staffList.find(s => s.id === activePayslipData.staffId); }
+function psRenderSendAsk() {
+    const box = document.getElementById('psSendBox'), staff = psStaff(); if (!staff) { box.classList.add('hidden'); return; }
+    const sent = payslipList.find(x => x.id === `${staff.id}_${activePayslipData.startDate}_${activePayslipData.endDate}`);
+    box.className = 'no-print flex-shrink-0 rounded-2xl border border-amber-300 bg-amber-50 p-3 sm:p-4 space-y-2';
+    box.innerHTML = `<p class="text-sm font-bold text-gray-900">${v50Esc(staff.name)}님에게 급여명세서를 보낼까요?</p>
+        <p class="text-[11px] text-gray-600">보내면 알바 앱 [내 급여 · 명세서]에 이 금액 그대로 남고, 문자로도 알려 줘요.${sent ? ` <b>이 기간은 ${payslipDateText(sent)} — 다시 보내면 최신 내용으로 바뀌어요.</b>` : ''}</p>
+        <div class="flex justify-end gap-2"><button type="button" onclick="psSendNo()" class="px-3.5 py-2 bg-white border border-gray-300 text-gray-700 text-xs font-bold rounded-full">아니요</button>
+        <button type="button" id="psSendYes" onclick="psSendYes()" class="px-3.5 py-2 bg-gray-900 text-white text-xs font-bold rounded-full">네, 보내기</button></div>`;
+}
+function psSendNo() {
+    const box = document.getElementById('psSendBox');
+    box.innerHTML = '<div class="flex items-center justify-between gap-2"><p class="text-xs text-gray-600">보내지 않았어요. 확인한 뒤 보내려면 →</p><button type="button" onclick="psRenderSendAsk()" class="px-3 py-1.5 bg-gray-900 text-white text-xs font-bold rounded-full">알바에게 보내기</button></div>';
+}
+function payslipMessage(staff, d) {
+    const [ys, ms, ds] = d.startDate.split('-'), [ye, me] = d.endDate.split('-');
+    const last = new Date(Date.UTC(+ye, +me, 0)).getUTCDate();
+    const label = ds === '01' && ys === ye && ms === me && d.endDate.endsWith(String(last)) ? `${ys}년 ${Number(ms)}월` : `${d.startDate} ~ ${d.endDate}`;
+    return [`[솔로운영 근태관리] ${staff.name}님, ${label} 급여명세서가 도착했습니다.`,
+        `▶ 지급 기간: ${d.startDate} ~ ${d.endDate}`,
+        `▶ 실지급액: ${Math.round(Number(d.netPay) || 0).toLocaleString()}원`,
+        `▶ 앱에서 확인: ${STAFF_INVITE_APP_URL}?staff=${encodeURIComponent(staff.loginCode || '')}&store=${encodeURIComponent(ownerUid || '')}`,
+        '※ 앱 [내 급여·명세서]에서 언제든 다시 볼 수 있어요.'].join('\n');
+}
+// 렌더에 쓰는 값만 스냅샷으로(계좌·주민번호 등은 넣지 않음). 근무 기록도 그때 분·금액을 박아 둠
+function payslipPayload(d) {
+    const keys = ['periodText', 'payDate', 'shopName', 'ownerName', 'staffName', 'wage', 'wageType', 'monthlyWageMode', 'baseHoursText', 'basePay', 'extraPay',
+        'allowancePay', 'totalPay', 'grossPay', 'netPay', 'resigning', 'payslipNote', 'leavePayoutTotal', 'deductions'];
+    const out = {}; keys.forEach(k => { if (d[k] !== undefined) out[k] = d[k]; });
+    out.records = (d.records || []).map(r => ({ startTime: r.startTime, endTime: r.endTime, breakMinutes: r.breakMinutes || 0, extraDesc: r.extraDesc || '', minutes: getRecordMinutes(r), pay: getRecordPay(r) }));
+    return JSON.parse(JSON.stringify(out));   // undefined 제거(Firestore 저장 조건)
+}
+async function psSendYes() {
+    const d = activePayslipData, staff = psStaff(), box = document.getElementById('psSendBox'); if (!d || !staff) return;
+    const yes = document.getElementById('psSendYes'); if (yes) { if (yes.disabled) return; yes.disabled = true; yes.textContent = '보내는 중…'; }
+    const id = `${staff.id}_${d.startDate}_${d.endDate}`, phone = String(staff.phone || '').trim();
+    const doc = { staffId: staff.id, staffName: staff.name, periodStart: d.startDate, periodEnd: d.endDate, status: 'sent', phone, schemaVersion: 1, payload: payslipPayload(d) };
+    const body = payslipMessage(staff, d);
+    if (isStaffDemoMode) {   // 체험: 서버 저장·문자 앱 이동 없이 화면에서만
+        payslipList = payslipList.filter(x => x.id !== id).concat({ id, ...doc, sentAt: Date.now() });
+        v50AfterView();
+        return psShowResult({ demo: true, body, phone });
+    }
+    try {
+        await getDBRef('payslips').doc(id).set({ ...doc, sentAt: firebase.firestore.FieldValue.serverTimestamp(), sentByUid: auth.currentUser.uid });
+    } catch (e) {
+        console.warn('급여명세서 저장 실패:', e && e.code);
+        box.className = 'no-print flex-shrink-0 rounded-2xl border border-red-300 bg-red-50 p-3 sm:p-4 space-y-2';
+        box.innerHTML = `<p class="text-sm font-bold text-red-800">저장하지 못해 보내지 않았어요</p><p class="text-xs text-red-700">오류: ${v50Esc((e && (e.code || e.message)) || '알 수 없음')}${e && e.code === 'permission-denied' ? '<br>보안규칙 게시가 필요할 수 있어요.' : ''}</p>
+            <div class="flex justify-end"><button type="button" onclick="psRenderSendAsk()" class="px-3 py-1.5 bg-white border border-red-300 text-red-800 text-xs font-bold rounded-full">다시 시도</button></div>`;
+        return;
+    }
+    psShowResult({ body, phone });
+}
+function psShowResult({ demo, body, phone }) {
+    const box = document.getElementById('psSendBox'), platform = staffInvitePlatform();
+    const uri = phone ? buildStaffSmsUri(phone, body, platform) : '';
+    box.className = 'no-print flex-shrink-0 rounded-2xl border border-emerald-300 bg-emerald-50 p-3 sm:p-4 space-y-2';
+    const head = demo ? '체험판: 보낸 것처럼 보여 드려요(실제로 저장·발송하지 않아요)' : '보냈어요. 알바 앱 [내 급여 · 명세서]에 올라갔어요.';
+    let tail;
+    if (!phone) tail = '<p class="text-xs text-amber-800">전화번호가 없어 문자는 못 보냈어요. 직원 상세에서 번호를 넣어 주세요.</p>';
+    else if (demo) tail = '<p class="text-xs text-gray-600">체험 모드에서는 문자 앱으로 넘어가지 않아요. 보낼 문자:</p>';
+    else if (platform === 'desktop') tail = '<p class="text-xs text-gray-600">이 기기에서는 문자 앱을 열 수 없어요. 본문을 복사해서 보내 주세요.</p><button type="button" id="psCopyBody" class="px-3 py-1.5 bg-white border border-gray-300 text-xs font-bold rounded-full">본문 복사</button>';
+    else tail = `<a id="psSmsLink" href="${v50Esc(uri)}" class="inline-block px-4 py-2 bg-gray-900 text-white text-xs font-bold rounded-full">문자 앱 열기</a><p class="text-[11px] text-gray-500">문자창이 안 떴다면 위 버튼을 눌러 주세요.</p>`;
+    box.innerHTML = `<p class="text-sm font-bold text-emerald-900">${head}</p>${tail}<pre class="whitespace-pre-wrap text-[11px] text-gray-700 bg-white border border-gray-200 rounded-xl p-2">${v50Esc(body)}</pre>`;
+    const copy = document.getElementById('psCopyBody');
+    if (copy) copy.onclick = async () => { try { await navigator.clipboard.writeText(body); showDemoToast('문자 본문을 복사했어요'); } catch (_) { prompt('아래 내용을 복사해서 보내 주세요.', body); } };
+    if (!demo && uri && platform !== 'desktop') { try { location.href = uri; } catch (_) {} }   // 저장 성공 뒤 한 번만 자동으로 엶(다시 열기는 버튼)
+}
+// 직원 상세: 보낸 명세서 목록
+function v50SentPayslipsHtml(staff) {
+    const rows = payslipSorted(staff.id);
+    return `<div class="v50-slips"><span>보낸 급여명세서</span>${payslipStateHtml(true) || (rows.length ? payslipRowsHtml(rows, true) : '<p class="text-xs text-gray-500">아직 보낸 명세서가 없어요. 아래 [정산 / 급여명세서 미리보기]에서 확인하고 보내면 여기에 남아요.</p>')}</div>`;
+}
+function payslipResend(id) {
+    const p = payslipList.find(x => x.id === id); if (!p) return;
+    document.getElementById('adminSelectedStaff').value = p.staffId;
+    document.getElementById('adminSettlementStart').value = p.periodStart;
+    document.getElementById('adminSettlementEnd').value = p.periodEnd;
+    openAdminPayslipModal();
+}
+document.addEventListener('click', e => {
+    const slip = e.target.closest('[data-slip]'), re = e.target.closest('[data-resend]');
+    if (slip && (slip.closest('#staffPayslipList') || slip.closest('#v50StaffHead'))) openPayslipSnapshot(slip.dataset.slip);
+    if (re && re.closest('#v50StaffHead')) payslipResend(re.dataset.resend);
+});
+(function () {
+    // 실시간 구독: 사장님은 매장 전체(조건 없음), 알바는 본인 staffId 하나로만(규칙·색인 모두 단순)
+    const __v502Init = initRealtimeListeners;
+    initRealtimeListeners = function () {
+        const r = __v502Init.apply(this, arguments);
+        payslipList = []; payslipState = 'loading'; payslipErr = '';
+        try {
+            if (currentUser && auth.currentUser && !isStaffDemoMode) {
+                const ref = getDBRef('payslips');
+                const q = currentUser.role === 'staff' ? ref.where('staffId', '==', currentUser.id) : ref;
+                realtimeUnsubscribers.push(q.onSnapshot(snap => {
+                    payslipList = snap.docs.map(d => ({ id: d.id, ...d.data() })); payslipState = 'ready';
+                    renderStaffPayslipList(); try { renderSoloStaffToday(); } catch (_) {} v50AfterView();
+                }, err => {
+                    payslipState = 'error'; payslipErr = (err && err.code) || 'error';
+                    console.warn('급여명세서 구독 실패:', payslipErr);
+                    renderStaffPayslipList(); v50AfterView();
+                }));
+            }
+        } catch (e) { payslipState = 'error'; payslipErr = (e && e.code) || 'error'; }
+        renderStaffPayslipList();
+        return r;
+    };
+    const __v502Staff = renderStaffDashboard;
+    renderStaffDashboard = function () { const r = __v502Staff.apply(this, arguments); renderStaffPayslipList(); return r; };
+    const __v502Demo = startStaffDemoMode;
+    startStaffDemoMode = function () { const r = __v502Demo.apply(this, arguments); payslipList = []; payslipState = 'ready'; return r; };
+    // 사장님이 새로 뽑은 명세서: 보내기 상자 / 받은 것: 읽기 전용
+    const __v502Admin = openAdminPayslipModal;
+    openAdminPayslipModal = async function () { const r = await __v502Admin.apply(this, arguments); try { if (activePayslipData && !activePayslipData.__snapshot) psPrepareModal(activePayslipData); } catch (e) { console.error(e); } return r; };
+    // 스냅샷은 소득세 직접 입력 등으로 다시 계산하지 않음
+    const __v502Refresh = refreshPayslip;
+    refreshPayslip = function () { if (activePayslipData && activePayslipData.__snapshot) return; return __v502Refresh.apply(this, arguments); };
 })();
 
 /* ── 사장님 화면 연결: 새 화면 이름 2개 + 뒤로 가기 ── */

@@ -1,0 +1,23 @@
+// ===== 근태앱 v50.2: 급여명세서(payslips) 규칙 블록 =====
+// 이 파일은 "추가할 블록"만 담고 있습니다. 운영 중인 전체 규칙(2026-12-09 버전) 원문은 이 저장소에 없습니다.
+// 게시 위치: Firebase 콘솔 → Firestore Database → 규칙 →
+//   match /databases/{database}/documents {
+//     match /users/{ownerUid} {
+//       ... (기존 staffs / attendance / contracts / manuals / leaveRecords / staffAuth / staffDiary / wallet 블록)
+//       ▼ 여기, 다른 하위 컬렉션 블록들과 같은 깊이(staffDiary 블록 바로 아래 등)에 붙여 넣기
+//       match /payslips/{payslipId} { ... }   ← 아래 블록
+//     }
+//   }
+// 전제: 기존 규칙에 isOwner(ownerUid), isActiveStaff(ownerUid), currentStaffId(ownerUid) 함수가 이미 있어야 합니다
+//       (2026-12-09 규칙에서 staffs·attendance 블록이 쓰는 것과 같은 함수).
+// 조회 방식: 앱은 알바일 때 where('staffId','==',내 staffId) 하나만, 사장님일 때 조건 없이 조회합니다.
+//            orderBy를 쓰지 않으므로 복합 색인이 필요 없습니다.
+
+match /payslips/{payslipId} {
+  allow read: if isOwner(ownerUid)
+    || (isActiveStaff(ownerUid) && resource.data.staffId == currentStaffId(ownerUid));
+  allow create, update, delete: if isOwner(ownerUid);
+}
+
+// (참고) v50.2에서 함께 쓰는 문서: users/{ownerUid}/settings/store — 사장님 가게 정보.
+// 기존 규칙에 users/{ownerUid} 하위 와일드카드나 settings 블록이 없으면 저장이 거부되지만, 앱은 이 기기 값으로 계속 동작합니다.
