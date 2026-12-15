@@ -128,7 +128,7 @@
 
     </style>
 </head>
-<body class="bg-gray-100 min-h-screen text-gray-800 antialiased selection:bg-amber-500 selection:text-white flex flex-col justify-between">
+<body data-v50="boot" class="bg-gray-100 min-h-screen text-gray-800 antialiased selection:bg-amber-500 selection:text-white flex flex-col justify-between">
 
 <!-- SOLO_DESIGN_V48: 콕냥(고글 쓴 고양이). <use href="#kok">로 재사용 -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -154,8 +154,9 @@
         <nav class="bg-slate-900 text-white shadow-lg sticky top-0 z-50">
             <div class="max-w-6xl mx-auto px-4 py-3 flex justify-between items-center">
                 <div class="flex items-center space-x-2">
-                    <h1 class="solo-wordmark">솔로운영 <small>근태관리</small></h1>
+                    <h1 class="solo-wordmark">가게콕핏 <small>근태</small></h1>
                 </div>
+                <button type="button" id="v50Gear" class="v50-gear" onclick="v50OpenDrawer()" aria-label="설정·메뉴">⚙️</button>
                 <div id="userInfoHeader" class="hidden flex items-center space-x-2 sm:space-x-3">
                     <!-- SOLO_WALLET_V31: ✦ 크레딧 칩 (사장님 로그인일 때만, 640px 이상. 폰은 대시보드 머리에 같은 칩) -->
                     <span id="soloWalletChipWrap" class="hidden items-center shrink-0 whitespace-nowrap max-sm:hidden">
@@ -183,12 +184,12 @@
             <!-- 1. LOGIN SECTION -->
             <div id="loginSection" class="bg-white rounded-2xl shadow-xl p-5 sm:p-8 max-w-md mx-auto my-6 sm:my-12 border border-gray-100">
                 <div class="text-center mb-5 sm:mb-6">
-                    <svg class="kok solo-login-kok" viewBox="0 0 120 112" aria-hidden="true"><use href="#kok"/></svg>
-                    <h2 class="solo-login-title">오늘도 가게, 잘 돌아가고 있나요?</h2>
-                    <p class="solo-mono mt-2">사장님 · 알바생 로그인</p>
+                    <button type="button" class="v50-back" onclick="v50ShowIntro()">‹ 처음으로</button>
+                    <h2 class="v50-login-title">알바 입장</h2>
+                    <p class="v50-login-sub">사장님께 받은 문자 속 코드 세 가지를 넣어 주세요</p>
                 </div>
 
-                <div class="solo-seg flex mb-5">
+                <div class="solo-seg hidden mb-5">
                     <button id="tabStaffBtn" onclick="switchLoginTab('staff')" class="flex-1 py-2.5 text-center font-bold text-amber-600 border-b-2 border-amber-500 text-sm">
                         알바생 접속
                     </button>
@@ -231,14 +232,6 @@
                         <span>Google 계정으로 사장님 로그인</span>
                     </button>
                 </div>
-                <!-- USER_MANUAL_V26: 로그인 화면 사용설명서 버튼 -->
-                <div class="solo-login-more">
-                <button type="button" onclick="openUserManualModal()" class="mt-5 w-full flex items-center justify-center gap-2 bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 font-bold text-sm py-3 rounded-xl transition">📖 사용설명서 보기</button>
-                <button type="button" id="btnInstallAppLogin" onclick="openInstallAppModal()" class="mt-2 w-full flex items-center justify-center gap-2 bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-800 font-bold text-sm py-3 rounded-xl transition">📲 홈 화면 추가</button><!-- PWA_INSTALL_V30 -->
-                </div>
-                <!-- STAFF_DEMO_V27: 로그인 없이 둘러보기(체험판) -->
-                <button type="button" id="btnStaffDemoMode" onclick="startStaffDemoMode()" class="mt-3 w-full flex items-center justify-center gap-2 bg-white hover:bg-gray-50 border-2 border-dashed border-gray-300 text-gray-700 font-bold text-sm py-3 px-3 rounded-xl transition text-center leading-snug">👀 로그인 없이 먼저 둘러보기 (체험판)</button>
-                <p class="mt-2 text-[11px] text-gray-400 text-center leading-snug">체험판은 샘플 직원 2명 데이터로만 동작하며, 입력·수정한 내용은 저장되지 않습니다.</p>
             </div>
 
             <!-- 2. STAFF DASHBOARD -->
@@ -523,6 +516,11 @@
 
             <!-- 3. ADMIN DASHBOARD -->
             <div id="adminDashboard" class="hidden space-y-4 sm:space-y-6">
+                <!-- V50: 사장님 홈 — 버튼 두 개만 -->
+                <div id="v50AdminHome" class="v50-home">
+                    <button type="button" class="v50-bigcard glass" onclick="v50StartInterview()"><span><b>알바등록</b><small>처음 등록은 인터뷰로 3분</small></span><i>›</i></button>
+                    <button type="button" class="v50-bigcard glass" onclick="v50OpenRoster()"><span><b>알바보기</b><small>이름 눌러 근무·급여 확인</small></span><i>›</i></button>
+                </div>
                 <div id="laborLawAnnualBanner" class="hidden rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900"><b>노동법 연례 점검이 필요합니다.</b> 노동법·계산 기준 메뉴에서 올해 개정사항과 시행일을 확인해 주세요. <button onclick="switchAdminTab('law')" class="ml-2 underline font-bold">점검하기</button></div>
                 <!-- SOLO_DESIGN_V48: 인건비 계기판(예전 머리 카드를 정리). 숫자는 renderAdminDashboard()가 이미 계산한 값만 넣음 -->
                 <div id="soloKpiCard" class="solo-kpi">
@@ -559,13 +557,6 @@
                         </div>
                     </details>
                 </div>
-                <!-- SOLO_DESIGN_V48: 자주 쓰는 일 4가지(기존 핸들러 그대로 호출) -->
-                <div id="soloAdminActions" class="solo-actions">
-                    <button type="button" onclick="openAddStaffModal()" class="solo-action"><span class="solo-action-ic"><i class="fa-solid fa-user-plus"></i></span><span class="solo-action-t">신규 직원 등록</span><span class="solo-action-s">등록하고 계약서까지</span></button>
-                    <button type="button" onclick="openAdminView('list')" class="solo-action"><span class="solo-action-ic"><i class="fa-solid fa-file-signature"></i></span><span class="solo-action-t">근로계약서 작성</span><span class="solo-action-s">직원 고르고 서명까지</span></button>
-                    <button type="button" onclick="openAdminView('entry')" class="solo-action"><span class="solo-action-ic"><i class="fa-solid fa-clock"></i></span><span class="solo-action-t">출퇴근 기록</span><span class="solo-action-s">대신 넣어 주기</span></button>
-                    <button type="button" onclick="openAdminView('calendar')" class="solo-action"><span class="solo-action-ic"><i class="fa-solid fa-wallet"></i></span><span class="solo-action-t">급여 정산</span><span class="solo-action-s">이번 달 명세서</span></button>
-                </div>
                 <!-- 오늘 근무 예정·계약 중 직원(이름 목록). 숫자는 계기판에도 같은 값이 들어감 -->
                 <div class="solo-snap">
                     <p><span class="solo-mono">오늘 근무</span><strong id="adminTodayScheduledCount">0명</strong><span id="adminTodayScheduledNames">예정자 없음</span><span id="adminTodayWeekdayLabel" class="solo-mono">등록된 정기 근무요일 기준</span></p>
@@ -585,7 +576,7 @@
                 <!-- ADMIN_HOME_V33: 기능 화면 위쪽 막대 (처음 화면으로 돌아가기) -->
                 <div id="adminHomeBar" class="hidden sticky top-[64px] sm:top-[72px] z-40 bg-slate-900 text-white rounded-xl shadow-md px-3 py-2 items-center justify-between flex-wrap gap-2">
                     <div class="flex items-center gap-2 min-w-0">
-                        <button type="button" onclick="goAdminHome()" class="shrink-0 bg-amber-500 hover:bg-amber-600 text-slate-900 text-xs sm:text-sm font-extrabold px-3 py-2 rounded-lg transition">← 처음 화면</button>
+                        <button type="button" onclick="goAdminHome()" class="shrink-0 bg-amber-500 hover:bg-amber-600 text-slate-900 text-xs sm:text-sm font-extrabold px-3 py-2 rounded-lg transition">‹ 뒤로</button>
                         <strong id="adminHomeBarTitle" class="text-sm sm:text-base font-bold truncate"></strong>
                     </div>
                     <div id="adminHomeBarMonthSlot"></div>
@@ -612,6 +603,13 @@
 
                 <!-- TAB 1: ALBA STATUS & PAYROLL -->
                 <div id="adminStatusTabContent" class="space-y-4 sm:space-y-6">
+                    <!-- V50: 알바보기 — 이름만 -->
+                    <div id="v50Roster" class="v50-roster">
+                        <input type="search" id="v50RosterSearch" class="v50-search" placeholder="이름 또는 초성(예: ㄱㅁㅈ)으로 찾기" autocomplete="off" oninput="v50RenderRoster()" aria-label="알바생 이름 검색">
+                        <ul id="v50RosterList" class="v50-list glass"></ul>
+                    </div>
+                    <!-- V50: 알바생 한 명의 모든 정보 — 머리(급여 기준·코드·계약서) + 아래 기존 달력·합계 -->
+                    <div id="v50StaffHead" class="v50-staffhead glass"></div>
                     <!-- Overall Summary Table -->
                     <div class="bg-white rounded-2xl p-4 sm:p-6 shadow-md border border-gray-100">
                         <div class="flex justify-between items-center gap-2 max-sm:flex-col max-sm:items-start mb-3 sm:mb-4">
@@ -5121,8 +5119,7 @@
             if (!uri) { event.preventDefault(); return; }
             if (isStaffDemoMode) { event.preventDefault(); showDemoToast('체험 모드에서는 문자 앱으로 넘어가지 않습니다'); return; }
             if (staffInvitePlatform() === 'desktop') { event.preventDefault(); copyStaffInviteBody(); return; }
-            // 기본 동작(<a href="sms:">)이 문자 앱을 엽니다. 안 열렸을 때(화면이 그대로일 때)만 한 번 더 시도
-            setTimeout(() => { if (!document.hidden && document.hasFocus()) location.href = uri; }, 700);
+            // 문자 앱은 사용자 탭에서 <a href="sms:"> 기본 동작으로 한 번만 엽니다(재호출하면 폰에서 문자창이 두 번 뜸)
         }
         async function copyStaffInviteBody() {
             const body = document.getElementById('staffInviteBody').value;
@@ -7002,9 +6999,9 @@ body.sk #loginSection,
 body.sk #staffDashboard div.bg-white.rounded-2xl:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)),body.sk #adminDashboard div.bg-white.rounded-2xl:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)),
 body.sk #staffDashboard div.bg-white.rounded-xl:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)),body.sk #adminDashboard div.bg-white.rounded-xl:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)),
 body.sk #staffDashboard section.bg-white:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)),body.sk #adminDashboard section.bg-white:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)),
-body.sk #staffDashboard div[data-sk="dash"],body.sk #adminDashboard div[data-sk="dash"]{background:var(--card)!important;border:1px solid var(--rule)!important;border-radius:var(--r-card)!important;box-shadow:0 1px 0 rgba(30,28,24,.03)!important}
+body.sk #staffDashboard div[data-sk="dash"],body.sk #adminDashboard div[data-sk="dash"]{background:rgba(255,250,243,.8)!important;-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3);border:1px solid rgba(255,255,255,.7)!important;border-radius:var(--r-card)!important;box-shadow:0 6px 24px rgba(110,70,40,.12)!important}
 body.sk #loginSection{border-radius:24px!important}
-body.sk [id$="Modal"]>div{background:var(--card)!important;border:1px solid var(--rule)!important;border-radius:24px!important;box-shadow:0 24px 80px rgba(30,28,24,.22)!important}
+body.sk [id$="Modal"]>div{background:rgba(255,250,243,.94)!important;-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3);border:1px solid rgba(255,255,255,.7)!important;border-radius:24px!important;box-shadow:0 24px 80px rgba(30,28,24,.22)!important}
 body.sk [id$="Modal"]{background-color:rgba(30,28,24,.45)!important}
 
 /* ── 버튼: 알약 ── */
@@ -7030,58 +7027,9 @@ body.sk.sk #staffDashboard .bg-gradient-to-r button,body.sk.sk #adminDashboard .
 .sk table td:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)),.sk table th:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){border-color:var(--rule)!important}
 .sk #staffCalendarGrid,.sk #adminCalendarGrid{background:var(--rule)!important;border-color:var(--rule)!important}
 
-/* ── 로그인 ── */
-.solo-login-kok{width:88px;margin:0 auto 6px}
-.solo-login-title{font-family:var(--serif);font-weight:300!important;font-size:24px;line-height:1.35;letter-spacing:-.8px!important}
-.solo-seg{background:var(--cream);border-radius:999px;padding:4px;gap:4px;border:0!important}
-body.sk .solo-seg button{border:0!important;border-radius:999px!important;min-height:42px;color:var(--muted)!important;font-weight:500!important;background:transparent!important}
-body.sk .solo-seg button.font-bold{background:var(--espresso)!important;color:var(--on-dark)!important;font-weight:600!important}
-.solo-login-more{display:flex;gap:8px;margin-top:18px}
-body.sk .solo-login-more>button{flex:1;margin-top:0!important;min-height:44px!important;font-size:13px!important;font-weight:500!important;background:var(--cream)!important;color:var(--ink)!important;border:1px solid var(--rule-light)!important}
-body.sk #btnStaffDemoMode{background:transparent!important;border:1px dashed var(--brass)!important;color:var(--ink)!important;border-radius:999px!important;font-weight:500!important;min-height:48px}
-
-/* ── 사장님 계기판 ── */
-.solo-kpi{position:relative;margin-top:52px!important;background:var(--espresso);color:var(--on-dark);border-radius:24px;padding:22px 20px 18px}
-.solo-kpi-kok{position:absolute;right:26px;top:-58px;width:72px}
-.solo-kpi-top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-right:0}
-.solo-kpi-label{font-family:var(--mono);font-size:11px;letter-spacing:.4px;color:rgba(244,241,236,.66)}
-.solo-kpi-title{font-family:var(--serif)!important;font-weight:300!important;font-size:20px;letter-spacing:-.5px!important;color:var(--on-dark)!important;margin-top:10px}
-.solo-kpi-grid{display:grid;grid-template-columns:1.35fr 1.15fr .7fr;gap:8px;margin-top:16px}
-.solo-kpi-grid>div{min-width:0;background:var(--well);border:1px solid var(--rule-dark);border-radius:16px;padding:14px 12px}
-.solo-kpi-num{font-family:var(--serif);font-weight:300;font-size:clamp(20px,6.2vw,34px);line-height:1.15;letter-spacing:-1px;white-space:nowrap;font-variant-numeric:tabular-nums}
-.solo-kpi-num.is-long{font-size:clamp(16px,4.9vw,30px)}
-.solo-kpi-num small{font-family:var(--mono);font-size:11px;letter-spacing:.4px;color:var(--closing);margin-left:2px}
-.solo-kpi-cap{font-family:var(--mono);font-size:11px;letter-spacing:.4px;color:rgba(244,241,236,.66);margin-top:6px}
-.solo-kpi-sub{font-family:var(--mono);font-size:11px;letter-spacing:.4px;color:var(--closing);margin-top:12px;min-height:1em}
-.solo-kpi-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:14px;padding-top:14px;border-top:1px solid var(--rule-dark)}
-.solo-kpi-tools>.solo-month{margin-left:auto}
+/* ── 조회 월(기능 화면 위쪽 막대) ── */
 .solo-month{display:flex;align-items:center;gap:8px}
 .solo-month label{font-family:var(--mono);font-size:11px;letter-spacing:.4px;color:var(--muted)!important;font-weight:400}
-.solo-kpi .solo-month label{color:rgba(244,241,236,.66)!important}
-body.sk.sk #adminDashboard #soloKpiCard button,body.sk.sk #adminDashboard #soloKpiCard summary{background:var(--well)!important;border:1px solid var(--rule-dark)!important;color:var(--closing)!important;border-radius:999px!important;font-size:12px!important;font-weight:500!important;padding:7px 12px!important;margin:0!important;min-height:34px;cursor:pointer}
-body.sk.sk #adminDashboard #soloKpiCard #adminMonthPicker{background-color:var(--well)!important;border-color:var(--rule-dark)!important;color:var(--on-dark)!important;border-radius:999px!important;min-height:34px;padding:4px 12px;color-scheme:dark}
-.solo-kpi-code{margin-top:10px;font-size:12px;color:var(--closing)}
-.solo-kpi-code summary{display:inline-flex;align-items:center;list-style:none}
-.solo-kpi-code summary::-webkit-details-marker{display:none}
-.solo-kpi-code-body{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;background:var(--well);border:1px solid var(--rule-dark);border-radius:16px;padding:12px}
-.solo-kpi-code-body strong{font-family:var(--mono);font-weight:400;color:var(--butter);word-break:break-all}
-body.sk.sk #adminDashboard #soloKpiCard .solo-kpi-code-body button{background:var(--on-dark)!important;color:var(--ink)!important;border-color:transparent!important}
-
-/* ── 사장님 액션 카드 ── */
-.solo-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-body.sk .solo-action{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;min-height:96px;padding:16px;text-align:left;background:var(--card);border:1px solid var(--espresso);border-radius:var(--r-card)!important;transition:transform .12s ease,background-color .18s ease!important}
-body.sk .solo-action:hover{background:var(--butter)}
-body.sk .solo-action:active{transform:translateY(1px)}
-.solo-action-ic{width:36px;height:36px;border-radius:12px;background:var(--cream);color:#8a6d3f;display:flex;align-items:center;justify-content:center;font-size:15px;margin-bottom:4px}
-.solo-action-t{font-family:var(--serif);font-weight:400;font-size:16px;letter-spacing:-.4px;color:var(--ink);line-height:1.3}
-.solo-action-s{font-family:var(--mono);font-size:11px;letter-spacing:.4px;color:var(--muted)}
-#adminDashboard[data-home-view]:not([data-home-view="home"]) #soloAdminActions{display:none!important}
-
-/* ── 오늘 근무(이름 목록) ── */
-.solo-snap{background:var(--card);border:1px solid var(--rule);border-radius:var(--r-card);padding:14px 18px;display:grid;gap:6px;font-size:13px}
-.solo-snap>p{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}
-.solo-snap strong{font-family:var(--serif);font-weight:400;font-size:16px}
-.solo-snap #adminTodayScheduledNames{font-weight:500}
 
 /* ── 처음 화면 메뉴(더 보기) ── */
 body.sk #adminDashboard #adminHomeMenu,body.sk #staffDashboard #staffHomeMenu{background:var(--card);border:1px solid var(--rule);border-radius:var(--r-card)}
@@ -7160,22 +7108,748 @@ body.sk #staffContractAlert:has(#staffContractBtn.bg-red-500) h4::after{content:
 .sk .border-amber-200\/70:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)),.sk .border-amber-400\/40:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)),.sk .border-amber-500\/30:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)),.sk .border-amber-500\/40:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){border-color:rgba(184,154,106,.45)!important}
 .sk .bg-gradient-to-r.from-amber-500:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){background-image:none!important;background-color:#1e1c18!important;color:#f4f1ec!important}
 @media (max-width:640px){
-  .solo-kpi,.solo-today{padding:20px 14px 16px}
-  .solo-kpi-grid>div,.solo-today-grid>div{padding:12px 9px}
-  .solo-login-title{font-size:21px}
+  .solo-today{padding:20px 14px 16px}
+  .solo-today-grid>div{padding:12px 9px}
   .solo-wordmark{font-size:19px!important}
   .sk button.w-full[class*="py-3"]:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){min-height:48px}
 }
-@media (max-width:320px){.solo-kpi-grid{grid-template-columns:1fr}}
 @media (min-width:900px){
-  .solo-actions{grid-template-columns:repeat(4,minmax(0,1fr))}
-  .solo-kpi,.solo-today{padding:28px 30px 22px}
-  .solo-kpi-grid{gap:14px;grid-template-columns:1.2fr 1.1fr .8fr}
-  .solo-kpi-grid>div,.solo-today-grid>div{padding:20px}
-  .solo-kpi-kok{right:56px}
+  .solo-today{padding:28px 30px 22px}
+  .solo-today-grid>div{padding:20px}
 }
 @media (prefers-reduced-motion:reduce){.sk *,.sk *::before,.sk *::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
 }
 </style>
+<!-- ===== V50: 진입 화면 · 설정 서랍 · 알바등록 인터뷰 (화면 껍데기만. 계산·저장·서명·문자는 기존 함수) ===== -->
+<section id="v50Intro" class="v50-intro" aria-label="가게콕핏 근태관리 시작">
+    <div class="v50-intro-in">
+        <p class="v50-mark">가게콕핏<small>근태관리</small></p>
+        <h1 id="v50IntroText" class="v50-phrase"></h1>
+        <div class="v50-enter">
+            <button type="button" class="v50-btn v50-btn-primary" onclick="v50EnterAdmin()">사장님 입장<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6h8M6.5 2.5 10 6l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            <button type="button" class="v50-btn v50-btn-secondary" onclick="v50ShowStaffLogin()">알바 입장<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6h8M6.5 2.5 10 6l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        </div>
+        <p class="v50-intro-links"><button type="button" onclick="startStaffDemoMode()">로그인 없이 둘러보기</button><span aria-hidden="true">·</span><button type="button" onclick="openUserManualModal()">사용설명서</button></p>
+    </div>
+</section>
+
+<div id="v50Drawer" class="v50-drawer" hidden onclick="if (event.target === this) v50CloseDrawer()">
+    <nav class="v50-sheet glass" role="dialog" aria-modal="true" aria-label="설정·메뉴">
+        <div class="v50-sheet-head"><b>설정 · 메뉴</b><button type="button" onclick="v50CloseDrawer()">닫기</button></div>
+        <button type="button" data-act="store">가게 정보<small>주소 · 대표자 · 사업장 규모</small></button>
+        <button type="button" data-view="calendar">급여 정산 · 급여명세서</button>
+        <button type="button" data-view="entry">근무시간 대리입력</button>
+        <button type="button" data-view="list">근로계약서 작성</button>
+        <button type="button" data-view="leave">연차 · 휴가</button>
+        <button type="button" data-view="manual">업무 매뉴얼</button>
+        <button type="button" data-view="law">노동법 · 계산 기준</button>
+        <hr>
+        <button type="button" data-fn="openUserManualModal">사용설명서</button>
+        <button type="button" data-fn="openInstallAppModal">📲 홈 화면 추가</button>
+        <button type="button" data-act="credit">✦ 크레딧<small id="v50CreditBal"></small></button>
+        <a href="https://craftburgers1.github.io/BUSINESS/" target="_blank" rel="noopener noreferrer">📒 가계부 ↗</a>
+        <button type="button" data-fn="logout">로그아웃</button>
+    </nav>
+</div>
+
+<div id="v50Interview" class="v50-iv" hidden role="dialog" aria-modal="true" aria-labelledby="v50StepName">
+    <header class="v50-iv-head">
+        <button type="button" id="v50Back" onclick="v50Prev()" aria-label="이전 질문">‹</button>
+        <div class="v50-iv-prog"><span id="v50StepName"></span><span id="v50StepNo"></span><i><b id="v50Bar"></b></i></div>
+        <button type="button" onclick="v50CloseInterview()">닫기</button>
+    </header>
+    <main id="v50Step" class="v50-iv-body"></main>
+    <footer class="v50-iv-foot">
+        <p id="v50Err" class="v50-err" role="alert"></p>
+        <button type="button" id="v50Skip" class="v50-btn v50-btn-secondary" onclick="v50Next(true)" hidden>나중에</button>
+        <button type="button" id="v50Next" class="v50-btn v50-btn-primary" onclick="v50Next()">다음</button>
+    </footer>
+</div>
+
+<style id="solo-theme-v50">
+/* ===== V50: 유리 테마(BUSINESS/3d.html .glass 레시피) + 새 화면. 팔레트는 위 solo-design-v48 :root 그대로 ===== */
+.glass{background:rgba(255,250,243,.8);-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3);border:1px solid rgba(255,255,255,.7);box-shadow:0 6px 24px rgba(110,70,40,.12)}
+@media screen {
+body[data-v50]{background:radial-gradient(120% 80% at 20% 0%,#fbf8f3,transparent 70%),radial-gradient(70% 60% at 100% 30%,rgba(231,161,122,.08),transparent 70%),radial-gradient(80% 60% at 0% 100%,rgba(147,169,139,.07),transparent 70%),var(--paper)!important;background-attachment:fixed!important}
+/* 화면 상태: boot(로그인 확인 중) · intro · login · admin · staff */
+body[data-v50="boot"] nav,body[data-v50="boot"] #loginSection,body[data-v50="intro"] nav,body[data-v50="intro"] #loginSection{display:none!important}
+body:not([data-v50="intro"]) #v50Intro{display:none}
+body[data-v50="admin"] #userInfoHeader{display:none!important}
+#v50Gear{display:none}
+body[data-v50="admin"] #v50Gear{display:inline-flex}
+body[data-v50="admin"] nav .max-w-6xl{min-height:56px}
+
+/* ── 진입 ── */
+.v50-intro{position:fixed;inset:0;z-index:45;background:radial-gradient(120% 80% at 20% 0%,#fbf8f3,transparent 70%),radial-gradient(70% 60% at 100% 30%,rgba(231,161,122,.08),transparent 70%),radial-gradient(80% 60% at 0% 100%,rgba(147,169,139,.07),transparent 70%),var(--paper);display:flex;align-items:center;justify-content:center;padding:32px 22px calc(32px + env(safe-area-inset-bottom));overflow-y:auto}
+.v50-intro-in{width:100%;max-width:640px;text-align:center}
+.v50-mark{font-family:var(--serif);font-weight:300;font-size:30px;color:var(--brass);letter-spacing:-.5px;display:inline-flex;align-items:baseline;gap:10px}
+.v50-mark small{font-family:var(--sans);font-weight:500;font-size:13px;letter-spacing:.08em;color:var(--muted)}
+.v50-phrase{margin:26px auto 0;max-width:640px;font-family:var(--serif);font-weight:300;font-size:clamp(23px,6.6vw,27px);line-height:1.5;letter-spacing:-.6px;color:var(--ink);word-break:keep-all}
+.v50-chunk{display:inline-block;opacity:0;transform:translateY(10px);transition:opacity .58s ease,transform .58s cubic-bezier(.22,1,.36,1);transition-delay:calc(var(--i) * 95ms)}
+.v50-br{display:none}
+.v50-enter{display:flex;flex-direction:column;align-items:center;gap:12px;margin-top:34px}
+.v50-enter .v50-btn{width:100%;max-width:360px;opacity:0;transform:translateY(10px) scale(.985);transition:opacity .5s ease,transform .5s cubic-bezier(.22,1,.36,1)!important;transition-delay:calc(1.8s + var(--i) * 120ms)!important}
+.v50-enter .v50-btn:nth-child(2){--i:1}
+.v50-enter .v50-btn:first-child{--i:0}
+.v50-intro.is-in .v50-chunk,.v50-intro.is-in .v50-enter .v50-btn{opacity:1;transform:none}
+.v50-intro.is-instant *{transition:none!important;transition-delay:0s!important}
+.v50-intro-links{margin-top:22px;display:flex;justify-content:center;gap:10px;font-size:13px;color:var(--muted)}
+.v50-intro-links button{color:var(--muted);text-decoration:underline;text-underline-offset:3px;background:none!important;border:0!important;min-height:auto!important;padding:4px}
+.v50-btn{display:inline-flex;align-items:center;justify-content:space-between;gap:16px;min-height:52px;padding:12px 24px;border-radius:999px!important;font-size:16px;font-weight:600;font-family:var(--sans);text-align:left}
+.v50-btn svg{width:11px;height:11px;flex-shrink:0;transition:transform .18s cubic-bezier(.22,1,.36,1)}
+.v50-btn:hover svg,.v50-btn:focus-visible svg{transform:translateX(4px)}
+.v50-btn:active{transform:translateY(1px)!important}
+body .v50-btn-primary{background:var(--espresso)!important;color:var(--on-dark)!important;border:0!important}
+body .v50-btn-secondary{background:var(--cream)!important;color:var(--ink)!important;border:0!important}
+@media (min-width:768px){
+  .v50-phrase{font-size:34px}
+  .v50-br{display:block}
+  .v50-enter{flex-direction:row;justify-content:center}
+  .v50-enter .v50-btn{width:240px}
+}
+
+/* ── 알바 입장(로그인) ── */
+.v50-back{font-size:13px;color:var(--muted)!important;background:none!important;border:0!important;padding:4px 0!important;min-height:auto!important;margin-bottom:10px}
+.v50-login-title{font-family:var(--serif);font-weight:300!important;font-size:26px;letter-spacing:-.6px!important;color:var(--ink)}
+.v50-login-sub{font-size:13px;color:var(--muted);margin-top:6px}
+body.sk #loginSection{max-width:420px}
+
+/* ── 설정 버튼·서랍 ── */
+body .v50-gear{width:42px;height:42px;align-items:center;justify-content:center;border-radius:999px!important;font-size:18px;background:rgba(255,250,243,.8)!important;border:1px solid var(--rule-light)!important}
+.v50-drawer{position:fixed;inset:0;z-index:55;background:rgba(30,28,24,.32);display:flex;justify-content:flex-end}
+.v50-drawer[hidden]{display:none}
+.v50-sheet{width:min(340px,88vw);height:100%;overflow-y:auto;padding:18px 14px calc(18px + env(safe-area-inset-bottom));border-radius:24px 0 0 24px;background:rgba(255,250,243,.92)!important;animation:v50Slide .32s cubic-bezier(.22,1,.36,1)}
+@keyframes v50Slide{from{transform:translateX(24px);opacity:0}}
+.v50-sheet-head{display:flex;align-items:center;justify-content:space-between;padding:4px 6px 12px}
+.v50-sheet-head b{font-family:var(--serif);font-weight:400;font-size:19px}
+.v50-sheet-head button{font-size:13px;color:var(--muted)!important;background:none!important;border:0!important;min-height:auto!important}
+.v50-sheet>button:not(.v50-sheet-head button),.v50-sheet>a{display:flex;flex-direction:column;align-items:flex-start;width:100%;text-align:left;padding:14px 12px;border-radius:16px!important;font-size:15px;color:var(--ink);background:transparent!important;border:0!important}
+.v50-sheet>button:hover,.v50-sheet>a:hover{background:var(--cream)!important}
+.v50-sheet small{font-size:12px;color:var(--muted);margin-top:2px}
+.v50-sheet hr{border:0;border-top:1px solid var(--rule);margin:8px 10px}
+
+/* ── 사장님 홈: 두 개뿐 ── */
+#v50AdminHome{display:none}
+body #adminDashboard[data-home-view="home"]>:not(#v50AdminHome){display:none!important}
+body #adminDashboard[data-home-view="home"]>#v50AdminHome{display:flex}
+.v50-home{flex-direction:column;gap:14px;max-width:420px;margin:0 auto;min-height:calc(100dvh - 160px);justify-content:center}
+body .v50-bigcard{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:104px;padding:20px 22px;border-radius:22px!important;text-align:left;transition:transform .16s ease!important}
+.v50-bigcard:hover{transform:translateY(-2px)}
+.v50-bigcard b{display:block;font-family:var(--serif);font-weight:400;font-size:22px;letter-spacing:-.5px;color:var(--ink)}
+.v50-bigcard small{display:block;font-size:13px;color:var(--muted);margin-top:4px}
+.v50-bigcard i{font-style:normal;font-size:26px;color:var(--brass)}
+
+/* ── 알바보기: 검색 + 큰 이름 ── */
+#v50Roster,#v50StaffHead{display:none}
+body #adminDashboard[data-home-view="roster"] #adminStatusTabContent>:not(#v50Roster),
+body #adminDashboard[data-home-view="staff"] #adminStatusTabContent>:not(#v50StaffHead):not([data-home-part="detail"]){display:none!important}
+body #adminDashboard[data-home-view="roster"] #v50Roster,body #adminDashboard[data-home-view="staff"] #v50StaffHead{display:block}
+.v50-roster{max-width:560px;margin:0 auto;min-height:calc(100dvh - 280px)}
+body.sk #v50Roster input.v50-search{width:100%;min-height:54px!important;border-radius:999px!important;padding:0 22px!important;font-size:16px!important;background:rgba(255,250,243,.9)!important}
+.v50-list{margin-top:14px;border-radius:22px;overflow:hidden;padding:0}
+.v50-list li+li{border-top:1px solid var(--rule)}
+body .v50-list button{display:flex;align-items:center;gap:10px;width:100%;min-height:68px;padding:14px 22px;text-align:left;background:transparent!important;border:0!important;border-radius:0!important}
+.v50-list button:hover{background:rgba(234,230,223,.55)!important}
+.v50-list .v50-name{font-family:var(--serif);font-weight:400;font-size:23px;letter-spacing:-.5px;color:var(--ink)}
+.v50-list mark{background:var(--butter);color:inherit;border-radius:4px}
+.v50-list i{margin-left:auto;font-style:normal;font-size:22px;color:var(--brass)}
+.v50-dot{width:7px;height:7px;border-radius:50%;background:var(--apricot);flex-shrink:0}
+.v50-empty{padding:28px 22px;text-align:center;color:var(--muted);font-size:15px}
+.v50-empty button{margin-top:14px}
+
+/* ── 알바생 한 명: 머리 카드 + 아래 기존 달력·합계·기록 ── */
+.v50-staffhead{border-radius:22px;padding:22px 20px;margin-bottom:14px}
+body #adminDashboard[data-home-view="staff"] #adminStatusTabContent{max-width:760px;margin:0 auto}
+.v50-sh-name{font-family:var(--serif);font-weight:300;font-size:30px;letter-spacing:-.8px;color:var(--ink);line-height:1.2}
+.v50-sh-wage{margin-top:6px;font-size:15px;color:#5c574f}
+.v50-sh-wait{display:inline-flex;align-items:center;gap:6px;margin-top:8px;font-size:12px;color:#8a5a3c}
+.v50-codes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
+.v50-codes>div{min-width:0;background:rgba(234,230,223,.6);border-radius:16px;padding:12px}
+.v50-codes span{display:block;font-size:11px;color:var(--muted);letter-spacing:.04em}
+.v50-codes code{display:block;font-family:var(--mono);font-size:13px;color:var(--ink);margin:4px 0 8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body .v50-codes button,body .v50-sh-acts button,body .v50-month button{min-height:36px;padding:6px 14px;border-radius:999px!important;font-size:13px;font-weight:500;background:var(--paper)!important;border:1px solid var(--rule-light)!important;color:var(--ink)!important}
+.v50-sh-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+body .v50-sh-acts button.is-main{background:var(--espresso)!important;color:var(--on-dark)!important;border-color:var(--espresso)!important}
+.v50-month{display:flex;align-items:center;justify-content:center;gap:16px;margin-top:18px;padding-top:16px;border-top:1px solid var(--rule)}
+.v50-month b{font-family:var(--serif);font-weight:400;font-size:19px;min-width:120px;text-align:center}
+body #adminDashboard[data-home-view="staff"] [data-home-part="detail"]{display:flex;flex-direction:column;gap:16px}
+body #adminDashboard[data-home-view="staff"] [data-home-part="detail"]>*{margin:0!important}
+body #adminDashboard[data-home-view="staff"] [data-home-part="detail"]>:first-child{display:none}
+body #adminDashboard[data-home-view="staff"] [data-home-part="detail"]>:nth-child(3){order:1}
+body #adminDashboard[data-home-view="staff"] [data-home-part="detail"]>#staffDetailCard{order:2}
+body #adminDashboard[data-home-view="staff"] [data-home-part="detail"]>:nth-child(4){order:3}
+
+/* ── 알바등록 인터뷰 ── */
+.v50-iv{position:fixed;inset:0;z-index:52;display:flex;flex-direction:column;height:100dvh;background:radial-gradient(120% 80% at 20% 0%,#fbf8f3,transparent 70%),var(--paper)}
+.v50-iv[hidden]{display:none}
+.v50-iv-head{display:flex;align-items:center;gap:12px;padding:12px 14px;padding-top:calc(12px + env(safe-area-inset-top))}
+body .v50-iv-head>button{min-height:40px;min-width:40px;padding:0 10px;border-radius:999px!important;font-size:14px;color:var(--ink)!important;background:transparent!important;border:0!important}
+#v50Back{font-size:24px!important}
+.v50-iv-prog{flex:1;display:grid;grid-template-columns:1fr auto;gap:6px 8px;font-size:12px;color:var(--muted)}
+.v50-iv-prog i{grid-column:1/-1;height:3px;border-radius:3px;background:var(--rule);overflow:hidden}
+.v50-iv-prog b{display:block;height:100%;background:var(--brass);transition:width .35s cubic-bezier(.22,1,.36,1)}
+.v50-iv-body{flex:1;overflow-y:auto;padding:22px 22px 12px;width:100%;max-width:520px;margin:0 auto;transition:opacity .3s ease,transform .3s cubic-bezier(.22,1,.36,1)}
+.v50-iv-body.is-from-r{opacity:0;transform:translateX(16px)}
+.v50-iv-body.is-from-l{opacity:0;transform:translateX(-16px)}
+.v50-q{font-family:var(--serif);font-weight:300;font-size:26px;line-height:1.4;letter-spacing:-.6px;color:var(--ink)}
+.v50-q small{font-size:15px;color:var(--muted)}
+.v50-lead{margin-top:8px;font-size:14px;color:var(--muted)}
+body.sk .v50-iv input.v50-in,body.sk .v50-iv select.v50-in{width:100%;min-height:58px!important;margin-top:20px;font-size:20px!important;padding:0 18px!important;border-radius:18px!important;background:rgba(255,250,243,.9)!important}
+body.sk .v50-iv .v50-grid2 input.v50-in,body.sk .v50-iv .v50-grid2 select.v50-in{margin-top:6px;font-size:17px!important;min-height:52px!important}
+.v50-grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:16px}
+.v50-grid2>div{min-width:0}
+body.sk .v50-iv .v50-grid2 input[type=date].v50-in,body.sk .v50-iv .v50-grid2 input[type=time].v50-in{padding:0 10px!important;font-size:16px!important}
+.v50-grid2 label,.v50-field>label{display:block;font-size:12px;color:var(--muted)!important;font-weight:500}
+.v50-field{margin-top:14px}
+.v50-pills{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+body .v50-pills button{flex:1;min-width:84px;min-height:54px;border-radius:999px!important;font-size:17px;font-weight:500;background:var(--cream)!important;color:var(--ink)!important;border:1px solid transparent!important}
+body .v50-pills button[aria-pressed="true"]{background:var(--espresso)!important;color:var(--on-dark)!important}
+body .v50-pills.is-days button{flex:0 0 calc((100% - 48px)/7);min-width:0;padding:0;font-size:16px}
+.v50-hint{margin-top:14px;padding:12px 14px;border-radius:16px;font-size:14px;line-height:1.5;background:rgba(255,250,243,.8);border:1px solid rgba(255,255,255,.7);color:#5c574f}
+.v50-hint.is-warn{background:#f6e3dc;border-color:#f0d5cb;color:#8a3d2c}
+.v50-hint:empty{display:none}
+.v50-sum{margin-top:16px;padding:16px;border-radius:18px}
+.v50-sum b{font-family:var(--serif);font-weight:400;font-size:20px}
+.v50-store dt{font-size:12px;color:var(--muted);margin-top:10px}
+.v50-store dd{font-size:16px;color:var(--ink)}
+.v50-iv-foot{display:flex;flex-wrap:wrap;gap:10px;padding:12px 22px calc(14px + env(safe-area-inset-bottom));width:100%;max-width:520px;margin:0 auto}
+.v50-iv-foot .v50-btn{flex:1;justify-content:center;min-height:56px;font-size:17px}
+.v50-iv-foot .v50-btn[hidden]{display:none}
+.v50-iv-foot .v50-btn:disabled{opacity:.5}
+.v50-err{width:100%;font-size:13px;color:var(--danger);min-height:0}
+.v50-err:empty{display:none}
+.v50-small-link{margin-top:10px;font-size:13px;color:var(--muted)!important;text-decoration:underline;background:none!important;border:0!important;min-height:auto!important;padding:2px!important}
+}
+@media (prefers-reduced-motion:reduce){
+  .v50-chunk,.v50-enter .v50-btn{opacity:1!important;transform:none!important;transition:none!important}
+  .v50-iv-body{transition:none!important}
+  .v50-sheet{animation:none!important}
+}
+@media print{#v50Intro,#v50Drawer,#v50Interview,#v50AdminHome,#v50Roster,#v50StaffHead,#v50Gear{display:none!important}}
+</style>
+
+<script>
+/* ===== V50: 진입 · 사장님 홈 2버튼 · 알바보기(이름 → 그 사람의 모든 정보) · 알바등록 인터뷰 · 설정 서랍 =====
+   새로 만든 것은 화면 껍데기뿐입니다. 계산·저장·서명·문자·인쇄는 기존 함수(saveNewStaff, openCreateContractModal,
+   saveContractByOwner, openStaffInviteModal, renderAdminStaffCalendar, openAdminDayModal …)를 그대로 부릅니다. */
+const V50 = { introPlayed: false, form: null, step: 0, dir: 1, mode: 'new', pending: null, store: null, annual: {} };
+const V50_PHRASE = ['직원 관리', '이제 쉽게 하세요.', '|', '알바 등록부터', '출퇴근 관리,', '근로계약서', '자동 작성부터', '급여명세서', '자동 작성까지.', '|', '사장님이', '할 일을', '줄여드립니다'];
+const V50_DAYS = ['월', '화', '수', '목', '금', '토', '일'];
+const v50Esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const v50Won = n => `${Math.round(Number(n) || 0).toLocaleString()}원`;
+const v50Reduced = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } };
+function v50Mode(m) { document.body.setAttribute('data-v50', m); }
+
+/* ── 화면 1: 진입 ── */
+function v50ShowIntro() {
+    if (document.body.getAttribute('data-v50') === 'intro' && V50.introPlayed) return;   // 이미 재생 중이면 그대로(로그인 확인 결과가 늦게 와도 끊지 않음)
+    v50Mode('intro');
+    const box = document.getElementById('v50IntroText');
+    if (!box.childElementCount) {
+        let i = 0;
+        box.innerHTML = V50_PHRASE.map(w => w === '|' ? '<br class="v50-br">' : `<span class="v50-chunk" style="--i:${i++}">${w}</span>`).join(' ');
+    }
+    const intro = document.getElementById('v50Intro');
+    if (V50.introPlayed || v50Reduced()) { intro.classList.add('is-in', 'is-instant'); return; }
+    V50.introPlayed = true;
+    intro.classList.remove('is-in', 'is-instant');
+    requestAnimationFrame(() => requestAnimationFrame(() => intro.classList.add('is-in')));
+}
+function v50EnterAdmin() { loginAdminGoogle(); }   // 기존 Google 로그인 그대로(로그인되면 onAuthStateChanged → 사장님 홈)
+function v50ShowStaffLogin() {
+    v50Mode('login');
+    try { switchLoginTab('staff'); } catch (_) {}
+    try { window.scrollTo(0, 0); } catch (_) {}
+}
+
+/* ── 설정 서랍 ── */
+function v50OpenDrawer() {
+    const bal = document.getElementById('soloWalletBalance'), out = document.getElementById('v50CreditBal');
+    if (out) out.textContent = (typeof SOLO_WALLET !== 'undefined' && SOLO_WALLET.user) ? `잔액${bal ? bal.textContent : ''}` : '연결하면 출근 기록마다 쌓여요';
+    document.getElementById('v50Drawer').hidden = false;
+}
+function v50CloseDrawer() { document.getElementById('v50Drawer').hidden = true; }
+document.getElementById('v50Drawer').addEventListener('click', e => {
+    const b = e.target.closest('[data-view],[data-fn],[data-act]');
+    if (!b) return;
+    v50CloseDrawer();
+    if (b.dataset.view) return openAdminView(b.dataset.view);
+    if (b.dataset.fn) return window[b.dataset.fn]();
+    if (b.dataset.act === 'store') return v50StartInterview('store');
+    if (b.dataset.act === 'credit') {
+        if (isStaffDemoMode) return showDemoToast('체험판에서는 크레딧을 쓰지 않아요');
+        return (typeof SOLO_WALLET !== 'undefined' && SOLO_WALLET.user) ? soloWalletChipClick() : soloWalletConnect();
+    }
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !document.getElementById('v50Drawer').hidden) v50CloseDrawer(); });
+
+/* ── 화면 4: 알바보기 — 이름만, 이름·초성 검색 ── */
+const V50_CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
+function v50ChoOf(ch) { const k = ch.charCodeAt(0) - 0xAC00; return k >= 0 && k < 11172 ? V50_CHO[Math.floor(k / 588)] : ch; }
+// 이름 안에서 검색어가 시작하는 자리(없으면 -1). 글자마다 같은 글자이거나, 검색 글자가 초성이면 그 초성으로 시작하는 글자와 맞음
+function v50FindIn(name, q) {
+    const n = Array.from(String(name).replace(/\s/g, '').toLowerCase()), qs = Array.from(String(q).replace(/\s/g, '').toLowerCase());
+    if (!qs.length) return 0;
+    const eq = (a, b) => a === b || (/[ㄱ-ㅎ]/.test(b) && v50ChoOf(a) === b);
+    for (let i = 0; i + qs.length <= n.length; i++) if (qs.every((c, j) => eq(n[i + j], c))) return i;
+    return -1;
+}
+function v50OpenRoster() {
+    const s = document.getElementById('v50RosterSearch'); if (s) s.value = '';
+    openAdminView('roster');
+    try { if (matchMedia('(pointer:fine)').matches) s.focus(); } catch (_) {}   // 폰에서는 키보드가 목록을 가리지 않게 자동 포커스 안 함
+}
+function v50RenderRoster() {
+    const list = document.getElementById('v50RosterList'); if (!list) return;
+    const q = (document.getElementById('v50RosterSearch') || {}).value || '';
+    const all = staffList.slice().sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'ko'));
+    if (!all.length) { list.innerHTML = '<li class="v50-empty">아직 등록된 알바가 없어요<br><button type="button" class="v50-btn v50-btn-primary" onclick="v50StartInterview()">알바등록</button></li>'; return; }
+    const rows = all.map(s => ({ s, at: v50FindIn(s.name || '', q) })).filter(r => r.at >= 0);
+    if (!rows.length) { list.innerHTML = `<li class="v50-empty">‘${v50Esc(q)}’ 이름의 알바가 없어요</li>`; return; }
+    const qlen = Array.from(q.replace(/\s/g, '')).length;
+    list.innerHTML = rows.map(({ s, at }) => {
+        const chars = Array.from(String(s.name || '').replace(/\s/g, ''));
+        const name = qlen ? v50Esc(chars.slice(0, at).join('')) + '<mark>' + v50Esc(chars.slice(at, at + qlen).join('')) + '</mark>' + v50Esc(chars.slice(at + qlen).join('')) : v50Esc(s.name);
+        const c = getLatestStaffContract(s.id, false);
+        const dot = c && c.isStaffSigned !== true ? '<span class="v50-dot" title="알바생 서명 대기"></span>' : '';
+        return `<li><button type="button" data-staff="${v50Esc(s.id)}"><span class="v50-name">${name}</span>${dot}<i>›</i></button></li>`;
+    }).join('');
+}
+document.getElementById('v50RosterList').addEventListener('click', e => { const b = e.target.closest('[data-staff]'); if (b) v50OpenStaff(b.dataset.staff); });
+document.getElementById('v50RosterSearch').addEventListener('keydown', e => {
+    if (e.key !== 'Enter') return;
+    const first = document.querySelector('#v50RosterList [data-staff]'); if (first) v50OpenStaff(first.dataset.staff);
+});
+
+/* ── 알바생 한 명의 모든 정보 ── */
+function v50MonthBounds() {
+    const mk = document.getElementById('adminMonthPicker').value || getKstParts().monthKey;
+    const [y, m] = mk.split('-').map(Number);
+    const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
+    const end = `${mk}-${String(last).padStart(2, '0')}`, today = getKstDateKey();
+    return { mk, y, m, start: `${mk}-01`, end: end > today && `${mk}-01` <= today ? today : end };
+}
+// 합계(근무시간·예상 급여·주휴수당)가 달력과 같은 달을 가리키게 정산 기간을 그 달로 맞춤
+function v50SyncSettle() {
+    const b = v50MonthBounds();
+    document.getElementById('adminSettlementStart').value = b.start;
+    document.getElementById('adminSettlementEnd').value = b.end;
+}
+function v50OpenStaff(staffId) {
+    document.getElementById('adminSelectedStaff').value = staffId;
+    v50SyncSettle();
+    openAdminView('staff');
+    renderAdminDashboard();
+}
+function v50ShiftMonth(d) {
+    const b = v50MonthBounds();
+    const t = new Date(Date.UTC(b.y, b.m - 1 + d, 1));
+    document.getElementById('adminMonthPicker').value = `${t.getUTCFullYear()}-${String(t.getUTCMonth() + 1).padStart(2, '0')}`;
+    v50SyncSettle();
+    renderAdminDashboard();
+}
+function v50WageLine(staff) {
+    const c = getLatestStaffContract(staff.id, false);
+    if (c && c.wageType === 'monthly') {
+        const month = Number(c.monthlyContractTotal || c.monthlyBasePay || 0);
+        const annual = V50.annual[staff.id] || Number(localStorage.getItem('v50_annual_' + staff.id) || 0);
+        return annual ? `연봉 ${v50Won(annual)} (월 ${v50Won(month)} · 통상시급 ${v50Won(c.wage)})` : `월급 ${v50Won(month)} (통상시급 ${v50Won(c.wage)})`;
+    }
+    return `시급 ${v50Won(staff.wage)}`;
+}
+function v50RenderStaffHead() {
+    const box = document.getElementById('v50StaffHead'); if (!box) return;
+    const staff = staffList.find(s => s.id === document.getElementById('adminSelectedStaff').value);
+    if (!staff) { box.innerHTML = '<p class="v50-empty">알바생을 찾을 수 없어요. 목록에서 다시 골라 주세요.</p>'; return; }
+    const c = getLatestStaffContract(staff.id, false);
+    const b = v50MonthBounds();
+    box.innerHTML = `
+        <h2 class="v50-sh-name">${v50Esc(staff.name)}</h2>
+        <p class="v50-sh-wage">${v50Esc(v50WageLine(staff))}</p>
+        ${c && c.isStaffSigned !== true ? '<p class="v50-sh-wait"><span class="v50-dot"></span>알바생 서명 대기 중</p>' : ''}
+        <div class="v50-codes">
+            <div><span>매장 코드</span><code>${v50Esc(isStaffDemoMode ? 'DEMO-STORE' : ownerUid)}</code><button type="button" data-v50copy="store">복사</button></div>
+            <div><span>직원 코드</span><code>${v50Esc(staff.loginCode || '-')}</code><button type="button" data-v50copy="staff">복사</button></div>
+        </div>
+        <div class="v50-sh-acts">
+            ${c ? '<button type="button" class="is-main" data-v50act="view">계약서 보기</button><button type="button" data-v50act="pdf">PDF</button>'
+                : '<button type="button" class="is-main" data-v50act="write">계약서 작성</button>'}
+            <button type="button" data-v50act="sms">📲 안내 문자</button>
+            <button type="button" data-v50act="terms">근무조건 변경</button>
+        </div>
+        <div class="v50-month"><button type="button" data-v50act="prev" aria-label="이전 달">‹</button><b>${b.y}년 ${b.m}월</b><button type="button" data-v50act="next" aria-label="다음 달">›</button></div>`;
+}
+document.getElementById('v50StaffHead').addEventListener('click', async e => {
+    const staffId = document.getElementById('adminSelectedStaff').value;
+    const staff = staffList.find(s => s.id === staffId); if (!staff) return;
+    const cp = e.target.closest('[data-v50copy]');
+    if (cp) {
+        const text = cp.dataset.v50copy === 'store' ? ownerUid : staff.loginCode;
+        try { await navigator.clipboard.writeText(text); alert(cp.dataset.v50copy === 'store' ? '매장 코드를 복사했어요' : '직원 코드를 복사했어요'); }
+        catch (_) { prompt('아래 코드를 복사해 주세요.', text); }
+        return;
+    }
+    const act = (e.target.closest('[data-v50act]') || {}).dataset?.v50act;
+    const c = getLatestStaffContract(staffId, false);
+    if (act === 'view' && c) openViewContractModal(c.id);
+    else if (act === 'pdf' && c) { openViewContractModal(c.id); downloadContractPDF(); }
+    else if (act === 'write') openCreateContractModal(staffId);
+    else if (act === 'sms') openStaffInviteModal(staffId);
+    else if (act === 'terms') openEditStaffTermsModal();
+    else if (act === 'prev') v50ShiftMonth(-1);
+    else if (act === 'next') v50ShiftMonth(1);
+});
+
+/* ── 사장님 화면 연결: 새 화면 이름 2개 + 뒤로 가기 ── */
+ADMIN_VIEWS.roster = { tab: 'status', title: '알바보기', month: false };
+ADMIN_VIEWS.staff = { tab: 'status', title: '알바보기', month: false };
+function v50AfterView() {
+    const v = currentAdminView();
+    if (v === 'roster') v50RenderRoster();
+    if (v === 'staff') v50RenderStaffHead();
+}
+(function () {
+    const __v50Open = openAdminView;
+    openAdminView = function (view, fromHistory) {
+        const prev = currentAdminView();
+        if (view === 'staff' && !fromHistory && prev === 'roster') {
+            // 목록 → 이름: 기록을 하나 쌓아서 [뒤로]가 목록으로 돌아오게
+            __v50Open.call(this, view, true);
+            try { history.pushState({ adminView: 'staff' }, ''); } catch (_) {}
+        } else __v50Open.apply(this, arguments);
+        try { v50AfterView(); } catch (e) { console.error(e); }
+    };
+    const __v50Render = renderAdminDashboard;
+    renderAdminDashboard = function () { const r = __v50Render.apply(this, arguments); try { v50AfterView(); } catch (e) { console.error(e); } return r; };
+
+    const __v50Show = showDashboard;
+    showDashboard = function () {
+        const r = __v50Show.apply(this, arguments);
+        if (currentUser) {
+            v50Mode(currentUser.role === 'admin' ? 'admin' : 'staff');
+            try { localStorage.setItem('v50_role', currentUser.role); } catch (_) {}
+            if (currentUser.role === 'admin') v50LoadStore();
+        }
+        return r;
+    };
+    const __v50Login = showLoginOnly;
+    showLoginOnly = function () {
+        const r = __v50Login.apply(this, arguments);
+        try { localStorage.removeItem('v50_role'); } catch (_) {}
+        v50ShowIntro();
+        return r;
+    };
+    const __v50Demo = startStaffDemoMode;
+    startStaffDemoMode = function () { const r = __v50Demo.apply(this, arguments); v50Mode('admin'); V50.store = null; return r; };
+
+    // 인터뷰에서 등록한 직원은 [계약서 작성하시겠어요?] 확인 없이 곧바로 인터뷰 값이 채워진 계약서로
+    const __v50Prompt = openContractPromptModal;
+    openContractPromptModal = function (staff) {
+        const f = V50.pending;
+        if (!f) return __v50Prompt.apply(this, arguments);
+        V50.pending = null;
+        recentNewStaff[staff.id] = staff;
+        if (f.payType === 'annual') {
+            V50.annual[staff.id] = f.annual;
+            // shortcut: 연봉 표시값은 이 기기에만 저장(계약서에는 월급으로 들어감). 여러 기기에서 보려면 staffs 문서에 칸 추가
+            if (!isStaffDemoMode) try { localStorage.setItem('v50_annual_' + staff.id, String(f.annual)); } catch (_) {}
+        }
+        V50.form = null; V50.step = 0;
+        v50CloseInterview(true);
+        openCreateContractModal(staff);
+        v50FillContract(f);
+        showDemoToast('내용을 확인하고 맨 아래에 사장님 서명을 해 주세요');
+    };
+})();
+
+/* ── 가게 정보: users/{ownerUid}/settings/store 한 문서 + 기존 계약서 자동채움 localStorage 키 ── */
+function v50StoreReady(st) { return !!(st && st.shopName && st.ownerName && st.ownerPhone); }
+function v50StoreFromLocal() {
+    return { shopName: localStorage.getItem('default_shop_name') || '', shopAddress: localStorage.getItem('default_shop_address') || '',
+             ownerName: localStorage.getItem('default_owner_name') || '', ownerPhone: localStorage.getItem('default_owner_phone') || '' };
+}
+function v50LoadStore() {
+    if (isStaffDemoMode) return;
+    V50.store = v50StoreFromLocal();
+    try {
+        getDBRef('settings').doc('store').get().then(doc => {
+            if (!doc.exists) return;
+            const d = doc.data() || {};
+            V50.store = { shopName: d.shopName || '', shopAddress: d.shopAddress || '', ownerName: d.ownerName || '', ownerPhone: d.ownerPhone || '' };
+            [['default_shop_name', d.shopName], ['default_shop_address', d.shopAddress], ['default_owner_name', d.ownerName], ['default_owner_phone', d.ownerPhone]]
+                .forEach(([k, v]) => { if (v) localStorage.setItem(k, v); });
+        }).catch(err => console.warn('[가게 정보] 서버에서 읽지 못해 이 기기 값을 씁니다:', err && err.message));
+    } catch (err) { console.warn(err); }
+}
+function v50SaveStore(st, size, weeklyHoliday) {
+    V50.store = { ...st };
+    if (isStaffDemoMode) { leaveBusinessSize = size; return; }   // 체험: 메모리만
+    [['default_shop_name', st.shopName], ['default_shop_address', st.shopAddress], ['default_owner_name', st.ownerName], ['default_owner_phone', st.ownerPhone]]
+        .forEach(([k, v]) => localStorage.setItem(k, v || ''));
+    if (size !== leaveBusinessSize) {
+        const sel = document.getElementById('leaveBusinessSize');
+        if (sel) { sel.value = size; saveLeaveBusinessSize(); }   // 기존 leaveRecords/__settings__ 저장 그대로
+    }
+    try {
+        getDBRef('settings').doc('store').set({ ...st, businessSize: size, ...(weeklyHoliday ? { weeklyHoliday } : {}), updatedAt: new Date().toISOString() }, { merge: true })
+            .catch(err => console.warn('[가게 정보] 서버 저장 실패(이 기기에는 저장됨):', err && err.message));
+    } catch (err) { console.warn(err); }
+}
+
+/* ── 화면 3: 알바등록 인터뷰 ── */
+function v50Today() { return getKstDateKey(); }
+function v50NewForm() {
+    const t = v50Today(), [y, md] = [Number(t.slice(0, 4)), t.slice(4)];
+    return { name: '', phone: '', address: '', payType: 'hourly', hourly: getMinimumWage().wage, monthly: 0, annual: 0,
+             over15: null, over5: leaveBusinessSize === '5plus' ? true : (localStorage.getItem('leave_business_size') ? false : null),
+             days: [], start: '10:00', end: '18:00', breakMin: 'auto', cStart: t, cEnd: kstShiftDateKey(`${y + 1}${md}`, -1),
+             password: '', showPw: false, store: { ...(V50.store || v50StoreFromLocal()) }, storeEdit: false };
+}
+const v50Min = v => { const m = String(v || '').match(/^(\d{1,2}):(\d{2})$/); return m ? Number(m[1]) * 60 + Number(m[2]) : NaN; };
+function v50Break(f) {
+    if (f.breakMin !== 'auto') return Number(f.breakMin) || 0;
+    const gross = v50Min(f.end) - v50Min(f.start);   // 법정 최소(4시간 이상 30분, 8시간 이상 60분)에 맞춘 기본값
+    return gross >= 510 ? 60 : gross >= 240 ? 30 : 0;
+}
+function v50Weekly(f) {   // 주 소정근로시간(분). 요일·시간을 아직 안 정했으면 null
+    const gross = v50Min(f.end) - v50Min(f.start);
+    if (!f.days.length || !(gross > 0)) return null;
+    return f.days.length * Math.max(0, gross - v50Break(f));
+}
+function v50Divisor(f) {   // 월 통상임금 산정시간: (주 소정 + 주휴) × 365/12/7. 주 40시간이면 209
+    const w = v50Weekly(f);
+    if (w == null) return 209;
+    const wh = Math.min(40, w / 60);
+    return Math.max(1, Math.round((wh + (wh >= 15 ? wh / 40 * 8 : 0)) * 365 / 12 / 7));
+}
+function v50MonthlyAmount(f) { return f.payType === 'annual' ? Math.round((Number(f.annual) || 0) / 12) : Number(f.monthly) || 0; }
+function v50HourlyOf(f) { return f.payType === 'hourly' ? Number(f.hourly) || 0 : Math.round(v50MonthlyAmount(f) / v50Divisor(f)); }
+function v50WeeklyHoliday(days) { return days.includes('일') ? (V50_DAYS.find(d => !days.includes(d)) || '일') : '일'; }
+function v50Hm(min) { const h = Math.floor(min / 60), m = min % 60; return `${h}시간${m ? ` ${m}분` : ''}`; }
+const v50Pill = (k, v, label, cur) => `<button type="button" data-pick="${k}" data-val="${v}" aria-pressed="${String(cur) === String(v)}">${label}</button>`;
+
+const V50_STEPS = [
+    { name: '이름', html: f => `<h2 class="v50-q">알바생 이름을 알려주세요</h2>
+        <input class="v50-in" data-k="name" value="${v50Esc(f.name)}" autocomplete="off" placeholder="예: 김민지" aria-label="알바생 이름">`,
+      check: f => f.name.trim() ? '' : '이름을 넣어 주세요' },
+    { name: '연락처', html: f => `<h2 class="v50-q">연락처를 알려주세요</h2><p class="v50-lead">안내 문자를 이 번호로 보내요</p>
+        <input class="v50-in" data-k="phone" value="${v50Esc(f.phone)}" type="tel" inputmode="numeric" autocomplete="off" placeholder="010-0000-0000" aria-label="연락처">`,
+      check: f => /^01[016789]-\d{3,4}-\d{4}$/.test(f.phone) ? '' : '010으로 시작하는 휴대폰 번호를 넣어 주세요' },
+    { name: '주소', skip: true, html: f => `<h2 class="v50-q">주소를 알려주세요 <small>(몰라도 괜찮아요)</small></h2>
+        <input class="v50-in" data-k="address" value="${v50Esc(f.address)}" autocomplete="off" placeholder="예: 세종시 도담동 00로 12" aria-label="주소">`,
+      check: () => '' },
+    { name: '급여', html: f => {
+        const key = f.payType === 'hourly' ? 'hourly' : f.payType;
+        const val = Number(f[key]) || 0;
+        return `<h2 class="v50-q">어떻게 드릴까요?</h2>
+        <div class="v50-pills">${v50Pill('payType', 'hourly', '시급', f.payType)}${v50Pill('payType', 'monthly', '월급', f.payType)}${v50Pill('payType', 'annual', '연봉제', f.payType)}</div>
+        <input class="v50-in" data-k="${key}" data-num="1" value="${val ? val.toLocaleString() : ''}" inputmode="numeric" autocomplete="off" placeholder="${f.payType === 'hourly' ? '시급' : f.payType === 'monthly' ? '한 달 급여' : '1년 연봉'} (원)" aria-label="금액">
+        <p class="v50-hint" data-live="pay"></p>`; },
+      check: f => v50HourlyOf(f) > 0 ? '' : '금액을 넣어 주세요' },
+    { name: '주 15시간', html: f => `<h2 class="v50-q">일주일에 15시간 이상 일하나요?</h2>
+        <div class="v50-pills">${v50Pill('over15', 'true', '예', f.over15)}${v50Pill('over15', 'false', '아니오', f.over15)}</div>
+        <p class="v50-hint" data-live="over15"></p>`,
+      check: f => f.over15 == null ? '예 또는 아니오를 골라 주세요' : '' },
+    { name: '5인 이상', html: f => `<h2 class="v50-q">직원이 5명 이상인 가게인가요?</h2>
+        <div class="v50-pills">${v50Pill('over5', 'true', '예', f.over5)}${v50Pill('over5', 'false', '아니오', f.over5)}</div>
+        <p class="v50-hint" data-live="over5"></p>`,
+      check: f => f.over5 == null ? '예 또는 아니오를 골라 주세요' : '' },
+    { name: '근무 일정', html: f => `<h2 class="v50-q">언제 일하나요?</h2>
+        <div class="v50-pills is-days">${V50_DAYS.map(d => `<button type="button" data-day="${d}" aria-pressed="${f.days.includes(d)}">${d}</button>`).join('')}</div>
+        <div class="v50-grid2"><div><label>출근</label><input class="v50-in" type="time" data-k="start" value="${f.start}"></div><div><label>퇴근</label><input class="v50-in" type="time" data-k="end" value="${f.end}"></div></div>
+        <div class="v50-grid2"><div><label>휴게시간</label><select class="v50-in" data-k="breakMin">${[['auto', '자동(법정 최소)'], ['0', '없음'], ['30', '30분'], ['60', '1시간'], ['90', '1시간 30분'], ['120', '2시간']].map(([v, l]) => `<option value="${v}" ${String(f.breakMin) === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div><div></div></div>
+        <div class="v50-grid2"><div><label>계약 시작일</label><input class="v50-in" type="date" data-k="cStart" value="${f.cStart}"></div><div><label>계약 종료일</label><input class="v50-in" type="date" data-k="cEnd" value="${f.cEnd}"></div></div>
+        <div class="v50-sum glass" data-live="sum"></div>`,
+      check: f => !f.days.length ? '일하는 요일을 하나 이상 골라 주세요'
+          : !(v50Min(f.end) > v50Min(f.start)) ? '퇴근 시간이 출근 시간보다 늦어야 해요'
+          : !f.cStart ? '계약 시작일을 넣어 주세요'
+          : (f.cEnd && f.cEnd <= f.cStart) ? '계약 종료일이 시작일보다 늦어야 해요' : '' },
+    { name: '비밀번호', html: f => `<h2 class="v50-q">알바 개인 비밀번호를 만드세요</h2><p class="v50-lead">8자 이상. 알바생이 로그인할 때 써요</p>
+        <input class="v50-in" data-k="password" value="${v50Esc(f.password)}" type="${f.showPw ? 'text' : 'password'}" autocomplete="new-password" autocapitalize="off" spellcheck="false" aria-label="알바 개인 비밀번호">
+        <button type="button" class="v50-small-link" data-toggle="pw">${f.showPw ? '숨기기' : '보기'}</button>
+        <p class="v50-hint">비밀번호는 어디에도 저장하지 않아요. 안내 문자에 한 번 넣어 보내고 잊어버려요.</p>`,
+      check: f => f.password.length >= 8 ? '' : '비밀번호는 8자 이상이어야 해요' },
+    { name: '가게 정보', html: f => {
+        const st = f.store, sizePills = V50.mode === 'store' ? `<div class="v50-field"><label>사업장 규모</label><div class="v50-pills" style="margin-top:6px">${v50Pill('over5', 'true', '5인 이상', f.over5)}${v50Pill('over5', 'false', '5인 미만', f.over5)}</div></div>` : '';
+        if (V50.mode === 'new' && v50StoreReady(st) && !f.storeEdit) return `<h2 class="v50-q">저장된 가게 정보로 만들게요</h2>
+            <dl class="v50-sum glass v50-store"><dt>가게 이름</dt><dd>${v50Esc(st.shopName)}</dd><dt>가게 주소</dt><dd>${v50Esc(st.shopAddress || '-')}</dd><dt>대표자</dt><dd>${v50Esc(st.ownerName)} · ${v50Esc(st.ownerPhone)}</dd></dl>
+            <button type="button" class="v50-small-link" data-toggle="store">수정</button>`;
+        return `<h2 class="v50-q">가게 정보를 알려주세요</h2><p class="v50-lead">한 번만 넣으면 다음 알바생부터 자동으로 채워져요</p>
+            <div class="v50-field"><label>가게 이름</label><input class="v50-in" style="margin-top:6px" data-k="store.shopName" value="${v50Esc(st.shopName)}" autocomplete="organization"></div>
+            <div class="v50-field"><label>가게 주소</label><input class="v50-in" style="margin-top:6px" data-k="store.shopAddress" value="${v50Esc(st.shopAddress)}" autocomplete="street-address"></div>
+            <div class="v50-field"><label>대표자 이름</label><input class="v50-in" style="margin-top:6px" data-k="store.ownerName" value="${v50Esc(st.ownerName)}" autocomplete="name"></div>
+            <div class="v50-field"><label>대표 연락처</label><input class="v50-in" style="margin-top:6px" data-k="store.ownerPhone" value="${v50Esc(st.ownerPhone)}" type="tel" inputmode="numeric"></div>${sizePills}`; },
+      check: f => !f.store.shopName.trim() ? '가게 이름을 넣어 주세요' : !f.store.ownerName.trim() ? '대표자 이름을 넣어 주세요'
+          : !f.store.ownerPhone.trim() ? '대표 연락처를 넣어 주세요' : (V50.mode === 'store' && f.over5 == null) ? '사업장 규모를 골라 주세요' : '' }
+];
+function v50Steps() { return V50.mode === 'store' ? [V50_STEPS[V50_STEPS.length - 1]] : V50_STEPS; }
+
+function v50StartInterview(mode) {
+    if (!currentUser || currentUser.role !== 'admin') return alert('관리자만 이용할 수 있습니다.');
+    V50.mode = mode === 'store' ? 'store' : 'new';
+    if (V50.mode === 'store') { V50.storeForm = v50NewForm(); V50.storeForm.storeEdit = true; }
+    else if (!V50.form) { V50.form = v50NewForm(); V50.step = 0; }
+    document.getElementById('v50Interview').hidden = false;
+    document.body.style.overflow = 'hidden';
+    v50RenderStep(1);
+}
+function v50Form() { return V50.mode === 'store' ? V50.storeForm : V50.form; }
+function v50StepIndex() { return V50.mode === 'store' ? 0 : V50.step; }
+function v50CloseInterview(force) {
+    const f = V50.form;
+    if (!force && V50.mode === 'new' && f && (f.name || f.phone || f.days.length) && !confirm('적은 내용은 그대로 남겨 둘게요. 닫을까요?')) return;
+    document.getElementById('v50Interview').hidden = true;
+    document.body.style.overflow = '';
+}
+function v50RenderStep(dir) {
+    const steps = v50Steps(), i = v50StepIndex(), st = steps[i], f = v50Form(), body = document.getElementById('v50Step');
+    document.getElementById('v50StepName').textContent = st.name;
+    document.getElementById('v50StepNo').textContent = `${i + 1}/${steps.length}`;
+    document.getElementById('v50Bar').style.width = `${(i + 1) / steps.length * 100}%`;
+    document.getElementById('v50Back').style.visibility = i > 0 ? 'visible' : 'hidden';
+    document.getElementById('v50Skip').hidden = !st.skip;
+    const last = i === steps.length - 1, next = document.getElementById('v50Next');
+    next.textContent = !last ? '다음' : V50.mode === 'store' ? '저장' : '등록하고 계약서 만들기';
+    next.disabled = false;
+    document.getElementById('v50Err').textContent = '';
+    body.innerHTML = st.html(f);
+    v50Live();
+    if (!v50Reduced()) {
+        body.classList.add(dir < 0 ? 'is-from-l' : 'is-from-r');
+        requestAnimationFrame(() => requestAnimationFrame(() => body.classList.remove('is-from-l', 'is-from-r')));
+    }
+    const first = body.querySelector('input.v50-in:not([type=date]):not([type=time])');
+    if (first) setTimeout(() => { try { first.focus({ preventScroll: true }); } catch (_) {} }, 60);
+}
+// 입력 아래 실시간 안내(최저시급·통상시급·주휴·가산수당·주 소정근로시간)
+function v50Live() {
+    const f = v50Form(), body = document.getElementById('v50Step'), mw = getMinimumWage();
+    const set = (k, html, warn) => { const el = body.querySelector(`[data-live="${k}"]`); if (el) { el.innerHTML = html; el.classList.toggle('is-warn', !!warn); } };
+    const w = v50Weekly(f);
+    if (f.payType === 'hourly') {
+        const h = Number(f.hourly) || 0;
+        set('pay', h && h < mw.wage ? `${mw.year}년 최저시급은 ${mw.wage.toLocaleString()}원이에요` : `${mw.year}년 최저시급 ${mw.wage.toLocaleString()}원이 기본값이에요`, h && h < mw.wage);
+    } else {
+        const m = v50MonthlyAmount(f), hourly = v50HourlyOf(f);
+        set('pay', m ? `${f.payType === 'annual' ? `월 ${v50Won(m)} · ` : ''}통상시급 약 ${v50Won(hourly)} <small>(월 ${v50Divisor(f)}시간 기준${w == null ? ', 근무 일정을 넣으면 다시 계산' : ''})</small>${hourly < mw.wage ? `<br>${mw.year}년 최저시급은 ${mw.wage.toLocaleString()}원이에요` : ''}` : '', m && hourly < mw.wage);
+    }
+    const calc15 = w == null ? null : w >= 900;
+    const mismatch = calc15 != null && f.over15 != null && calc15 !== f.over15;
+    set('over15', f.over15 == null ? '' : (mismatch ? `근무 일정으로 계산하면 주 ${v50Hm(w)}이라 ` + (calc15 ? '주휴수당 대상이에요' : '주휴수당 대상이 아니에요')
+        : (f.over15 ? '주 15시간 이상이면 주휴수당 대상이에요' : '주 15시간 미만은 주휴수당 대상이 아니에요')), mismatch);
+    set('over5', f.over5 == null ? '' : (f.over5 ? '5인 이상은 연장·야간·휴일 가산수당과 연차 적용 대상이에요' : '5인 미만은 법정 가산수당 의무가 없어요'));
+    if (w != null) {
+        const br = v50Break(f);
+        set('sum', `<b>주 ${v50Hm(w)}</b> · 주휴수당 ${w >= 900 ? '대상' : '대상 아님'}<br><small>하루 ${v50Hm(Math.max(0, v50Min(f.end) - v50Min(f.start) - br))} (휴게 ${br}분) × ${f.days.length}일 · 주휴일 ${v50WeeklyHoliday(f.days)}요일</small>`
+            + (f.over15 != null && (w >= 900) !== f.over15 ? `<br><small>앞에서 고른 ‘주 15시간 ${f.over15 ? '이상' : '미만'}’ 대신 이 계산으로 안내해요</small>` : ''));
+    } else set('sum', '요일과 시간을 고르면 주 근무시간이 나와요');
+}
+document.getElementById('v50Interview').addEventListener('input', e => {
+    const el = e.target, k = el.dataset && el.dataset.k; if (!k) return;
+    const f = v50Form();
+    let v = el.value;
+    if (k === 'phone') {   // 하이픈 자동
+        const d = v.replace(/\D/g, '').slice(0, 11);
+        v = d.length < 4 ? d : d.length < 8 ? `${d.slice(0, 3)}-${d.slice(3)}` : `${d.slice(0, 3)}-${d.slice(3, d.length - 4)}-${d.slice(-4)}`;
+        el.value = v;
+    }
+    if (el.dataset.num) { const n = Number(v.replace(/\D/g, '')) || 0; el.value = n ? n.toLocaleString() : ''; v = n; }
+    if (k.startsWith('store.')) f.store[k.slice(6)] = v; else f[k] = v;
+    document.getElementById('v50Err').textContent = '';
+    v50Live();
+});
+document.getElementById('v50Interview').addEventListener('change', e => { if (e.target.tagName === 'SELECT') e.target.dispatchEvent(new Event('input', { bubbles: true })); });
+document.getElementById('v50Interview').addEventListener('click', e => {
+    const f = v50Form(); if (!f) return;
+    const pick = e.target.closest('[data-pick]'), day = e.target.closest('[data-day]'), tg = e.target.closest('[data-toggle]');
+    if (pick) {
+        const k = pick.dataset.pick, raw = pick.dataset.val;
+        f[k] = raw === 'true' ? true : raw === 'false' ? false : raw;
+        if (k === 'payType') return v50RenderStep(0);   // 금액 칸 이름이 바뀜
+        pick.parentElement.querySelectorAll('[data-pick]').forEach(b => b.setAttribute('aria-pressed', String(b === pick)));
+        document.getElementById('v50Err').textContent = '';
+        return v50Live();
+    }
+    if (day) {
+        const d = day.dataset.day;
+        f.days = f.days.includes(d) ? f.days.filter(x => x !== d) : V50_DAYS.filter(x => x === d || f.days.includes(x));
+        day.setAttribute('aria-pressed', String(f.days.includes(d)));
+        document.getElementById('v50Err').textContent = '';
+        return v50Live();
+    }
+    if (tg) { if (tg.dataset.toggle === 'pw') f.showPw = !f.showPw; else f.storeEdit = true; v50RenderStep(0); }
+});
+document.getElementById('v50Interview').addEventListener('keydown', e => {
+    if (e.key === 'Enter' && e.target.matches('input.v50-in')) { e.preventDefault(); v50Next(); }
+});
+function v50Prev() { if (V50.mode === 'new' && V50.step > 0) { V50.step--; v50RenderStep(-1); } }
+function v50Next(skip) {
+    const steps = v50Steps(), i = v50StepIndex(), f = v50Form();
+    if (skip) f.address = '';
+    const err = steps[i].check(f);
+    if (err) { document.getElementById('v50Err').textContent = err; return; }
+    if (i < steps.length - 1) { V50.step++; return v50RenderStep(1); }
+    if (V50.mode === 'store') {
+        v50SaveStore(f.store, f.over5 ? '5plus' : 'under5');
+        v50CloseInterview(true);
+        return showDemoToast('가게 정보를 저장했어요');
+    }
+    v50Submit();
+}
+// 등록: 기존 신규 직원 등록(saveNewStaff: staffs 문서 + staffAuthEmail 계정 + 8자리 코드 + staffAuth)을 그대로 씀
+async function v50Submit() {
+    const f = V50.form, next = document.getElementById('v50Next');
+    const size = f.over5 ? '5plus' : 'under5';
+    v50SaveStore(f.store, size, v50WeeklyHoliday(f.days));
+    const set = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+    set('newStaffName', f.name.trim()); set('newStaffAddress', f.address.trim()); set('newStaffPhone', f.phone);
+    set('newStaffWage', String(v50HourlyOf(f))); set('newStaffPassword', f.password);
+    set('newStaffStartTime', f.start); set('newStaffEndTime', f.end);
+    document.querySelectorAll('#newStaffWorkDays input').forEach(el => { el.checked = f.days.includes(el.value); });
+    V50.pending = { ...f, days: f.days.slice(), store: { ...f.store } };
+    next.disabled = true; next.textContent = '등록 중…';
+    try { await window.saveNewStaff(); } catch (e) { console.error(e); }
+    if (V50.pending) {   // 등록 실패(오류 안내는 기존 함수가 띄움): 입력값 그대로 두고 다시 시도할 수 있게
+        V50.pending = null;
+        next.disabled = false; next.textContent = '등록하고 계약서 만들기';
+    }
+}
+// 인터뷰 값을 기존 표준 근로계약서 입력칸에 채움(양식·문구는 기존 그대로)
+function v50FillContract(f) {
+    const set = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+    set('contractStaffAddress', f.address); set('contractStaffPhone', f.phone);
+    const r = document.querySelector(`input[name="companyType"][value="${f.over5 ? 'over5' : 'under5'}"]`); if (r) r.checked = true;
+    set('contractWorkDays', formatWorkDays(f.days)); set('contractRestDay', formatRestDays(f.days));
+    set('contractWeeklyHoliday', v50WeeklyHoliday(f.days));
+    set('contractStartTime', f.start); set('contractEndTime', f.end);
+    const br = v50Break(f), chk = document.getElementById('contractBreakDeductCheck');
+    chk.checked = br > 0; if (br > 0) set('contractBreakMinutes', String(br));
+    toggleContractBreakSelect();
+    set('contractBreakTime', br > 0 ? `휴게시간 ${br}분 차감` : '휴게시간 차감 없음');
+    set('contractDailyHours', calculateContractDailyHours(f.start, f.end, br));
+    set('contractStartDate', f.cStart);
+    document.getElementById('contractNoEndDate').checked = !f.cEnd;
+    set('contractEndDate', f.cEnd || ''); toggleEndDateInput(!f.cEnd);
+    set('contractShopName', f.store.shopName); set('contractShopAddress', f.store.shopAddress);
+    set('contractOwnerName', f.store.ownerName); set('contractOwnerPhone', f.store.ownerPhone);
+    if (f.payType === 'hourly') { set('contractWageType', 'hourly'); set('contractWage', String(Number(f.hourly) || 0)); }
+    else {
+        set('contractWageType', 'monthly');
+        toggleMonthlyWageMode('simple');
+        set('monthlySimpleTotal', String(v50MonthlyAmount(f)));
+        set('monthlyOrdinaryHours', String(v50Divisor(f)));
+    }
+    toggleContractWageType();
+    updateContractPreview();
+}
+
+/* ── 처음 열 때: 전에 로그인해 둔 기기는 로그인 확인이 끝날 때까지 기다림(애니메이션 다시 안 돌림) ── */
+(function () {
+    let hinted = null; try { hinted = localStorage.getItem('v50_role'); } catch (_) {}
+    if (!hinted) { if (document.body.getAttribute('data-v50') === 'boot') v50ShowIntro(); }
+    else setTimeout(() => { if (document.body.getAttribute('data-v50') === 'boot') v50ShowIntro(); }, 3000);
+})();
+</script>
+
 </body>
 </html>
