@@ -1836,16 +1836,27 @@
         /* ===== STAFF_LINK_V50: 안내 문자 원탭 링크(?staff=직원코드&store=매장코드) =====
            같은 기기에 남은 다른 사람(다른 알바·사장님) 세션으로 화면을 그리지 않도록, 링크로 들어오면 먼저 로그아웃하고
            그 직원 코드를 채운 알바 로그인 화면을 엽니다. 비밀번호는 링크에 넣지 않습니다. */
+        // V50.6: 링크 값은 이 탭(sessionStorage)에만 10분 보관 → 자동 새로고침(새 버전)돼도 같은 링크 화면으로 복원.
+        // 다른 탭·나중에 새로 연 앱에는 남지 않고, 로그인 성공·직접 입력을 고르면 바로 지움
+        const STAFF_LINK_RESUME_KEY = 'staff_link_resume', STAFF_LINK_RESUME_MS = 10 * 60 * 1000;
+        function staffLinkForgetResume() { try { sessionStorage.removeItem(STAFF_LINK_RESUME_KEY); } catch (_) {} }
         const STAFF_LINK = (() => {
             try {
                 const q = new URLSearchParams(location.search);
+                if (!q.has('staff') && !q.has('code')) {
+                    let saved = null; try { saved = JSON.parse(sessionStorage.getItem(STAFF_LINK_RESUME_KEY) || 'null'); } catch (_) {}
+                    if (saved && Date.now() - Number(saved.t || 0) < STAFF_LINK_RESUME_MS && !/[?&]demo\b/.test(location.search)) return { code: saved.code || '', store: saved.store || '', resumed: true };
+                    staffLinkForgetResume();
+                    return null;
+                }
                 const code = (q.get('staff') || q.get('code') || '').trim();
-                if (!q.has('staff') && !q.has('code')) return null;
                 const store = (q.get('store') || '').trim();
                 try { localStorage.removeItem('v50_role'); } catch (_) {}   // 이전 화면 복원 힌트도 버림
                 ['staff', 'code', 'store'].forEach(k => q.delete(k));   // 새로고침·뒤로가기에서 다시 실행되지 않게 주소에서 바로 지움
                 history.replaceState(history.state, '', location.pathname + (q.toString() ? `?${q}` : '') + location.hash);
-                return { code: /^\d{8}$/.test(code) ? code : '', store: /^[A-Za-z0-9_-]{1,128}$/.test(store) ? store : '' };
+                const link = { code: /^\d{8}$/.test(code) ? code : '', store: /^[A-Za-z0-9_-]{1,128}$/.test(store) ? store : '' };
+                try { sessionStorage.setItem(STAFF_LINK_RESUME_KEY, JSON.stringify({ ...link, t: Date.now() })); } catch (_) {}
+                return link;
             } catch (_) { return null; }
         })();
         let staffLinkActive = !!STAFF_LINK;   // 링크 처리 중: 첫 로그인 확인 결과로 남의 화면을 그리지 않음
@@ -1875,6 +1886,7 @@
             document.getElementById('staffLoginForm').dataset.linked = '1';
         }
         function staffStoreUnlock() {
+            staffLinkForgetResume();
             const input = document.getElementById('staffStoreCodeInput');
             input.readOnly = false;
             document.getElementById('staffStoreBlock').classList.remove('hidden');
@@ -1980,7 +1992,7 @@
                         staffLinkShowLogin('이 링크는 다른 직원 것입니다. 받은 문자의 직원 코드와 비밀번호로 다시 로그인해 주세요.');
                         return;
                     }
-                    staffLinkSetExpected('');
+                    staffLinkSetExpected(''); staffLinkForgetResume();
                     const mapping = await db.collection('users').doc(ownerUid).collection('staffAuth').doc(user.uid).get();
                     if (!mapping.exists || mapping.data().active !== true || mapping.data().staffId !== staff.id) {
                         throw new Error('직원 계정 권한이 비활성화되었습니다. 사장님께 문의해 주세요.');
@@ -7210,7 +7222,7 @@ body.sk #staffContractAlert:has(#staffContractBtn.bg-red-500) h4::after{content:
         <button type="button" data-act="credit">✦ 크레딧<small id="v50CreditBal"></small></button>
         <a href="https://craftburgers1.github.io/BUSINESS/" target="_blank" rel="noopener noreferrer">📒 가계부 ↗</a>
         <button type="button" data-fn="logout">로그아웃</button>
-        <p class="v50-ver">근태관리 <span id="v50VerText">v50.5</span></p>
+        <p class="v50-ver">근태관리 <span id="v50VerText">v50.6</span></p>
     </nav>
 </div>
 
@@ -8228,7 +8240,7 @@ function v50FillContract(f) {
 
 /* ── V50.5: 새 배포 바로 반영 — 홈 화면 앱을 백그라운드에서 다시 열면 예전 화면이 메모리에 남아 있을 수 있음.
    돌아올 때(화면 보임·bfcache 복원) version.json(캐시 안 함)과 비교해서 다르면 새로 연다. 창·입력 중이면 끝날 때까지 기다림 ── */
-const APP_VERSION = 'v50.5';   // version.json 과 같이 올림
+const APP_VERSION = 'v50.6';   // version.json 과 같이 올림
 function v50Busy() {
     if (!document.getElementById('v50Drawer').hidden || !document.getElementById('v50Interview').hidden) return true;
     if ([...document.querySelectorAll('[id$="Modal"]')].some(m => !m.classList.contains('hidden'))) return true;
