@@ -2050,6 +2050,7 @@
             document.getElementById('adminStoreCodeText').textContent = user.uid;
             showDashboard();
             initRealtimeListeners();
+            restoreStaffPlayPurchase();   // V52: Play에서 이미 산 근태앱 평생이용 복원(TWA 밖에서는 아무것도 안 함)
         }
 
         function openTermsModal() {
@@ -8268,7 +8269,7 @@ function v50FillContract(f) {
 
 /* ── V50.5: 새 배포 바로 반영 — 홈 화면 앱을 백그라운드에서 다시 열면 예전 화면이 메모리에 남아 있을 수 있음.
    돌아올 때(화면 보임·bfcache 복원) version.json(캐시 안 함)과 비교해서 다르면 새로 연다. 창·입력 중이면 끝날 때까지 기다림 ── */
-const APP_VERSION = 'v51';   // version.json 과 같이 올림
+const APP_VERSION = 'v52';   // version.json 과 같이 올림 · V52: 근태앱 평생이용 Google Play Billing(staff_lifetime_9900) 실제 결제 연결
 function v50Busy() {
     if (!document.getElementById('v50Drawer').hidden || !document.getElementById('v50Interview').hidden) return true;
     if ([...document.querySelectorAll('[id$="Modal"]')].some(m => !m.classList.contains('hidden'))) return true;
@@ -8346,10 +8347,49 @@ async function grantStaffLifetime(by) {
     await staffBillingRef().set({ staffLifetime: true, staffLifetimeBy: by, staffLifetimeAt: new Date().toISOString() }, { merge: true });
     staffBilling = { ...(staffBilling || {}), staffLifetime: true };
 }
-function onStaffProPurchase() {
-    // 결제 연결 지점: 여기서 Google Play 결제(근태앱 전용 일회성 상품, 예: 'gunte_staff_lifetime_9900')를 열고,
-    // 구매 확인이 끝나면 grantStaffLifetime('play') 한 줄만 부르면 됨. 가게콕핏 상품은 건드리지 않음
-    showDemoToast('근태앱 평생이용 결제는 곧 열려요. 조금만 기다려 주세요!');
+// V52: TWA(Play 스토어 앱) 안이면 Google Play 결제창(Digital Goods API + PaymentRequest). 그 밖에서는 안내 토스트만
+const STAFF_PLAY_SKU = 'staff_lifetime_9900';   // 근태앱 전용 일회성 상품. 가게콕핏 'cockpit_lifetime_9900'과 별개
+const PLAY_BILLING = 'https://play.google.com/billing';
+let staffPurchaseBusy = false;   // 버튼이 여러 곳이라 중복 탭으로 결제창이 두 번 뜨지 않게
+async function staffPlayService() {
+    if (!('getDigitalGoodsService' in window) || !window.PaymentRequest) return null;
+    try { return await window.getDigitalGoodsService(PLAY_BILLING); } catch (_) { return null; }   // 일반 브라우저·미지원 APK
+}
+async function onStaffProPurchase() {
+    if (staffPurchaseBusy) return;
+    staffPurchaseBusy = true;
+    try {
+        const svc = await staffPlayService();
+        if (!svc) throw new Error('no-play-billing');
+        let price = '9,900원';
+        try { const [d] = await svc.getDetails([STAFF_PLAY_SKU]); if (d && d.price) price = new Intl.NumberFormat('ko-KR', { style: 'currency', currency: d.price.currency }).format(d.price.value); } catch (_) {}
+        console.info('[근태앱 결제] 상품 가격:', price);
+        const req = new PaymentRequest([{ supportedMethods: PLAY_BILLING, data: { sku: STAFF_PLAY_SKU } }],
+            { total: { label: '근태앱 평생이용', amount: { currency: 'KRW', value: '9900' } } });
+        const res = await req.show();
+        await res.complete('success');
+        let token = res.details && res.details.purchaseToken;
+        if (!token) { try { const p = (await svc.listPurchases()).find(x => x.itemId === STAFF_PLAY_SKU); token = p && p.purchaseToken; } catch (_) {} }
+        if (token) { try { await svc.acknowledge(token, 'onetime'); } catch (_) {} }   // 이미 처리된 토큰이면 조용히 넘어감
+        await grantStaffLifetime('play');
+        showDemoToast('결제가 끝났어요 — 알바 등록이 계속 무료예요!');
+        refreshStaffGateDrawer();
+        closeStaffGateModal();
+    } catch (e) {
+        if (e && e.message !== 'no-play-billing') console.warn('[근태앱 결제] 진행하지 못했어요:', e && (e.name + ': ' + e.message));
+        showDemoToast('Play 스토어 앱에서 설치·실행하면 결제할 수 있어요 (베타 준비 중)');
+    } finally { staffPurchaseBusy = false; }
+}
+// 앱을 열고 사장님 로그인이 끝나면 한 번: 이미 산 상품이 있으면 조용히 평생이용 복원(재설치·기기 변경)
+let staffPlayRestored = false;
+async function restoreStaffPlayPurchase() {
+    if (staffPlayRestored || isStaffDemoMode) return;
+    staffPlayRestored = true;
+    try {
+        const svc = await staffPlayService();
+        if (!svc) return;
+        if ((await svc.listPurchases()).some(p => p.itemId === STAFF_PLAY_SKU)) await grantStaffLifetime('play');
+    } catch (e) { console.warn('[근태앱 결제] 구매 복원 확인 실패:', e && e.message); }
 }
 async function staffSha256(text) {
     const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
