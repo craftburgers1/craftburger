@@ -2097,6 +2097,20 @@
         }
         const STORE_CODE_MISSING_MSG = '매장 코드를 확인할 수 없습니다. 다시 로그인해 주세요.';
 
+        // 이 기기에 남은 가게 정보(계약서 자동채움)는 그걸 저장한 사장님 본인이 로그인했을 때만 씀 — 체험판·다른 계정·알바에게는 안 보임
+        const STORE_LOCAL_KEYS = ['default_shop_name', 'default_shop_address', 'default_shop_task', 'default_owner_name', 'default_owner_phone'];
+        function storeLocalGet(key) {
+            const mine = !isStaffDemoMode && currentUser && currentUser.role === 'admin' && ownerUid && localStorage.getItem('default_store_uid') === ownerUid;
+            return mine ? (localStorage.getItem(key) || '') : '';
+        }
+        function storeLocalSet(pairs) {
+            if (isStaffDemoMode || !ownerUid) return;
+            if (localStorage.getItem('default_store_uid') !== ownerUid) {   // 다른 사장님이 남긴 값은 지우고 새로 씀
+                STORE_LOCAL_KEYS.forEach(k => localStorage.removeItem(k));
+                localStorage.setItem('default_store_uid', ownerUid);
+            }
+            pairs.forEach(([k, v]) => localStorage.setItem(k, v || ''));
+        }
         function getDBRef(collectionName) {
             if (!ownerUid || !auth.currentUser || !currentUser) throw new Error('로그인 후 이용할 수 있습니다.');
             if (currentUser.role === 'admin' && auth.currentUser.uid !== ownerUid) throw new Error('관리자 권한을 확인할 수 없습니다.');
@@ -4163,11 +4177,11 @@
             document.getElementById('contractBreakMinutes').value = '30';
             toggleContractBreakSelect();
             document.getElementById('contractBreakTime').value = '휴게시간 차감 없음';
-            document.getElementById('contractShopName').value = previous?.shopName || localStorage.getItem('default_shop_name') || '';
-            document.getElementById('contractShopAddress').value = previous?.shopAddress || localStorage.getItem('default_shop_address') || '';
-            document.getElementById('contractTask').value = previous?.task || localStorage.getItem('default_shop_task') || '';
-            document.getElementById('contractOwnerName').value = previous?.ownerName || localStorage.getItem('default_owner_name') || '';
-            document.getElementById('contractOwnerPhone').value = previous?.ownerPhone || localStorage.getItem('default_owner_phone') || '';
+            document.getElementById('contractShopName').value = previous?.shopName || storeLocalGet('default_shop_name') || '';
+            document.getElementById('contractShopAddress').value = previous?.shopAddress || storeLocalGet('default_shop_address') || '';
+            document.getElementById('contractTask').value = previous?.task || storeLocalGet('default_shop_task') || '';
+            document.getElementById('contractOwnerName').value = previous?.ownerName || storeLocalGet('default_owner_name') || '';
+            document.getElementById('contractOwnerPhone').value = previous?.ownerPhone || storeLocalGet('default_owner_phone') || '';
             if (previous) {
                 const amendmentDays = terms?.days || getStaffEffectiveTerms(staff).scheduleDays;
                 document.getElementById('contractWorkDays').value = formatWorkDays(amendmentDays);
@@ -4301,11 +4315,8 @@
             if (isCanvasEmpty('ownerCanvas')) return alert('사장님 서명을 해주세요.');
 
             if (!isStaffDemoMode && document.getElementById('saveShopDefaultCheck').checked) {
-                localStorage.setItem('default_shop_name', shopName);
-                localStorage.setItem('default_shop_address', shopAddress);
-                localStorage.setItem('default_shop_task', document.getElementById('contractTask').value.trim());
-                localStorage.setItem('default_owner_name', ownerName);
-                localStorage.setItem('default_owner_phone', ownerPhone);
+                storeLocalSet([['default_shop_name', shopName], ['default_shop_address', shopAddress],
+                    ['default_shop_task', document.getElementById('contractTask').value.trim()], ['default_owner_name', ownerName], ['default_owner_phone', ownerPhone]]);
             }
 
             const contractData = {
@@ -4690,8 +4701,8 @@
                 startDate,
                 endDate,
                 payDate: contract.payDay || '정산 지정일',
-                shopName: contract.shopName || localStorage.getItem('default_shop_name') || '매장',
-                ownerName: contract.ownerName || localStorage.getItem('default_owner_name') || '대표자',
+                shopName: contract.shopName || storeLocalGet('default_shop_name') || '매장',
+                ownerName: contract.ownerName || storeLocalGet('default_owner_name') || '대표자',
                 staffName: staff.name,
                 wage: effectiveTerms.wage,
                 wageType: isMonthlyWage ? 'monthly' : 'hourly',
@@ -5029,13 +5040,15 @@
 
         async function deleteStaff(staffId) {
             if (!currentUser || currentUser.role !== 'admin') return alert('관리자만 실행할 수 있습니다.');
-            if (!confirm('직원 정보와 로그인 계정을 삭제합니다.\n이 직원의 근로계약서는 법정 보존을 위해 삭제되지 않고 "삭제한 직원의 보관 계약서"에 남습니다.\n계속하시겠습니까?')) return;
             const staff = staffList.find(s => s.id === staffId);
+            if (!confirm(`${staff ? staff.name + ' 알바를' : '이 직원을'} 정말 삭제할까요?\n직원 정보와 로그인 계정이 지워지고 되돌릴 수 없어요.\n근로계약서는 법정 보존을 위해 "삭제한 직원의 보관 계약서"에 남아요.\n알바 등록 횟수는 삭제해도 줄지 않아요.`)) return false;
             const batch = db.batch();
             batch.delete(getDBRef('staffs').doc(staffId));
             // 근로계약서는 법정 보존 의무(근로관계 종료일부터 3년)가 있어 직원 삭제 시 함께 지우지 않습니다.
             if (staff?.authUid) batch.delete(getDBRef('staffAuth').doc(staff.authUid));
-            await batch.commit();
+            try { await batch.commit(); }
+            catch (error) { console.error(error); alert('삭제하지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요.'); return false; }
+            return true;
         }
 
         function openAddStaffModal() {
@@ -7248,7 +7261,7 @@ body.sk #staffContractAlert:has(#staffContractBtn.bg-red-500) h4::after{content:
         <button type="button" data-act="credit">✦ 크레딧<small id="v50CreditBal"></small></button>
         <a href="https://craftburgers1.github.io/BUSINESS/" target="_blank" rel="noopener noreferrer">📒 가계부 ↗</a>
         <button type="button" data-fn="logout">로그아웃</button>
-        <p class="v50-ver">근태관리 <span id="v50VerText">v51</span></p>
+        <p class="v50-ver">근태관리 <span id="v50VerText">v52.1</span></p>
     </nav>
 </div>
 
@@ -7394,6 +7407,8 @@ body.sk .v50-bank-form select,body.sk .v50-bank-form input{min-height:44px!impor
 @media (max-width:380px){.v50-staffhead{padding:20px 14px}.v50-sh-acts .v50-emoji{display:none}}
 body .v50-sh-acts button.is-main{background:var(--espresso)!important;color:var(--on-dark)!important;border-color:var(--espresso)!important}
 .v50-month{display:flex;align-items:center;justify-content:center;gap:16px;margin-top:18px;padding-top:16px;border-top:1px solid var(--rule)}
+.v50-sh-del{margin-top:12px;text-align:right}
+body .v50-sh-del button{font-size:12px;color:var(--muted)!important;background:none!important;border:0!important;padding:4px 0!important;min-height:auto!important;text-decoration:underline;text-underline-offset:3px}
 .v50-month b{font-family:var(--serif);font-weight:400;font-size:19px;min-width:120px;text-align:center}
 body #adminDashboard[data-home-view="staff"] [data-home-part="detail"]{display:flex;flex-direction:column;gap:16px}
 body #adminDashboard[data-home-view="staff"] [data-home-part="detail"]>*{margin:0!important}
@@ -7636,7 +7651,8 @@ function v50RenderStaffHead() {
             <button type="button" data-v50act="sms"><span class="v50-emoji">📲 </span>초대문자 보내기</button>
             <button type="button" data-v50act="terms">근무조건 변경</button>
         </div>
-        <div class="v50-month"><button type="button" data-v50act="prev" aria-label="이전 달">‹</button><b>${b.y}년 ${b.m}월</b><button type="button" data-v50act="next" aria-label="다음 달">›</button></div>`;
+        <div class="v50-month"><button type="button" data-v50act="prev" aria-label="이전 달">‹</button><b>${b.y}년 ${b.m}월</b><button type="button" data-v50act="next" aria-label="다음 달">›</button></div>
+        <p class="v50-sh-del"><button type="button" data-v50act="delete">이 알바 삭제</button></p>`;
 }
 document.getElementById('v50StaffHead').addEventListener('click', async e => {
     const staffId = document.getElementById('adminSelectedStaff').value;
@@ -7662,6 +7678,7 @@ document.getElementById('v50StaffHead').addEventListener('click', async e => {
     else if (act === 'bankSave') v50SaveBank(staff);
     else if (act === 'prev') v50ShiftMonth(-1);
     else if (act === 'next') v50ShiftMonth(1);
+    else if (act === 'delete' && await deleteStaff(staffId)) v50OpenRoster();
 });
 
 /* ── 급여 계좌: staffs 문서의 bankName·accountNumber(새 컬렉션 없음). 사장님 화면에서만 보이고 복사 ── */
@@ -7981,10 +7998,11 @@ function v50AfterView() {
 })();
 
 /* ── 가게 정보: users/{ownerUid}/settings/store 한 문서 + 기존 계약서 자동채움 localStorage 키 ── */
+const V50_DEMO_STORE = { shopName: '솔로운영 체험 매장', shopAddress: '00시 00로 123', ownerName: '김사장', ownerPhone: '010-0000-0000' };   // 체험판은 이 견본만(기기에 남은 실제 정보 안 씀)
 function v50StoreReady(st) { return !!(st && st.shopName && st.ownerName && st.ownerPhone); }
 function v50StoreFromLocal() {
-    return { shopName: localStorage.getItem('default_shop_name') || '', shopAddress: localStorage.getItem('default_shop_address') || '',
-             ownerName: localStorage.getItem('default_owner_name') || '', ownerPhone: localStorage.getItem('default_owner_phone') || '' };
+    return { shopName: storeLocalGet('default_shop_name'), shopAddress: storeLocalGet('default_shop_address'),
+             ownerName: storeLocalGet('default_owner_name'), ownerPhone: storeLocalGet('default_owner_phone') };
 }
 function v50LoadStore() {
     if (isStaffDemoMode) return;
@@ -7994,16 +8012,15 @@ function v50LoadStore() {
             if (!doc.exists) return;
             const d = doc.data() || {};
             V50.store = { shopName: d.shopName || '', shopAddress: d.shopAddress || '', ownerName: d.ownerName || '', ownerPhone: d.ownerPhone || '' };
-            [['default_shop_name', d.shopName], ['default_shop_address', d.shopAddress], ['default_owner_name', d.ownerName], ['default_owner_phone', d.ownerPhone]]
-                .forEach(([k, v]) => { if (v) localStorage.setItem(k, v); });
+            storeLocalSet([['default_shop_name', d.shopName], ['default_shop_address', d.shopAddress], ['default_owner_name', d.ownerName], ['default_owner_phone', d.ownerPhone]]
+                .filter(([, v]) => v));
         }).catch(err => console.warn('[가게 정보] 서버에서 읽지 못해 이 기기 값을 씁니다:', err && err.message));
     } catch (err) { console.warn(err); }
 }
 function v50SaveStore(st, size, weeklyHoliday) {
     V50.store = { ...st };
     if (isStaffDemoMode) { leaveBusinessSize = size; return; }   // 체험: 메모리만
-    [['default_shop_name', st.shopName], ['default_shop_address', st.shopAddress], ['default_owner_name', st.ownerName], ['default_owner_phone', st.ownerPhone]]
-        .forEach(([k, v]) => localStorage.setItem(k, v || ''));
+    storeLocalSet([['default_shop_name', st.shopName], ['default_shop_address', st.shopAddress], ['default_owner_name', st.ownerName], ['default_owner_phone', st.ownerPhone]]);
     if (size !== leaveBusinessSize) {
         const sel = document.getElementById('leaveBusinessSize');
         if (sel) { sel.value = size; saveLeaveBusinessSize(); }   // 기존 leaveRecords/__settings__ 저장 그대로
@@ -8021,7 +8038,7 @@ function v50NewForm() {
     return { name: '', phone: '', address: '', payType: 'hourly', hourly: getMinimumWage().wage, monthly: 0, annual: 0,
              over15: null, over5: leaveBusinessSize === '5plus' ? true : (localStorage.getItem('leave_business_size') ? false : null),
              days: [], start: '10:00', end: '18:00', breakMin: 'auto', cStart: t, cEnd: kstShiftDateKey(`${y + 1}${md}`, -1),
-             bankName: '', accountNumber: '', password: '', showPw: false, store: { ...(V50.store || v50StoreFromLocal()) }, storeEdit: false };
+             bankName: '', accountNumber: '', password: '', showPw: false, store: isStaffDemoMode ? { ...V50_DEMO_STORE } : { ...(V50.store || v50StoreFromLocal()) }, storeEdit: false };
 }
 const v50Min = v => { const m = String(v || '').match(/^(\d{1,2}):(\d{2})$/); return m ? Number(m[1]) * 60 + Number(m[2]) : NaN; };
 function v50Break(f) {
@@ -8054,7 +8071,7 @@ const V50_STEPS = [
         <input class="v50-in" data-k="phone" value="${v50Esc(f.phone)}" type="tel" inputmode="numeric" autocomplete="off" placeholder="010-0000-0000" aria-label="연락처">`,
       check: f => /^01[016789]-\d{3,4}-\d{4}$/.test(f.phone) ? '' : '010으로 시작하는 휴대폰 번호를 넣어 주세요' },
     { name: '주소', skip: ['address'], html: f => `<h2 class="v50-q">주소를 알려주세요 <small>(몰라도 괜찮아요)</small></h2>
-        <input class="v50-in" data-k="address" value="${v50Esc(f.address)}" autocomplete="off" placeholder="예: 세종시 도담동 00로 12" aria-label="주소">`,
+        <input class="v50-in" data-k="address" value="${v50Esc(f.address)}" autocomplete="off" placeholder="예: 서울시 00구 00동 00아파트 00동 00호" aria-label="주소">`,
       check: () => '' },
     { name: '급여 계좌', skip: ['bankName', 'accountNumber'], html: f => `<h2 class="v50-q">급여 받을 계좌를 알려주세요</h2><p class="v50-lead">몰라도 괜찮아요. 나중에 직원 상세에서 넣을 수 있어요</p>
         <div class="v50-field"><label>은행</label><select class="v50-in" style="margin-top:6px" data-k="bankName" aria-label="은행">${v50BankOptions(f.bankName)}</select></div>
@@ -8269,7 +8286,7 @@ function v50FillContract(f) {
 
 /* ── V50.5: 새 배포 바로 반영 — 홈 화면 앱을 백그라운드에서 다시 열면 예전 화면이 메모리에 남아 있을 수 있음.
    돌아올 때(화면 보임·bfcache 복원) version.json(캐시 안 함)과 비교해서 다르면 새로 연다. 창·입력 중이면 끝날 때까지 기다림 ── */
-const APP_VERSION = 'v52';   // version.json 과 같이 올림 · V52: 근태앱 평생이용 Google Play Billing(staff_lifetime_9900) 실제 결제 연결
+const APP_VERSION = 'v52.1';   // version.json 과 같이 올림 · V52: 근태앱 평생이용 Google Play Billing(staff_lifetime_9900) 실제 결제 연결 · v51.1 변경(체험판 가게 정보 격리·알바 삭제 버튼·주소 예시 익명화) 포함
 function v50Busy() {
     if (!document.getElementById('v50Drawer').hidden || !document.getElementById('v50Interview').hidden) return true;
     if ([...document.querySelectorAll('[id$="Modal"]')].some(m => !m.classList.contains('hidden'))) return true;
