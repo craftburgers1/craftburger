@@ -1,0 +1,33 @@
+// ===== 근태앱 v52.2: 친구 초대 규칙 블록 (craftburgers-database) =====
+// 게시는 사장님이 직접: Firebase 콘솔 → craftburgers-database → Firestore Database → 규칙.
+// 운영 중인 전체 규칙 원문은 이 저장소에 없으므로, 아래 두 블록을 기존 규칙의
+//   match /databases/{database}/documents { ... }
+// 안, users/{ownerUid} 블록과 같은 깊이(바깥)에 붙여 넣으세요. 게시 전에는 초대 기록만 조용히 실패하고 앱은 그대로 동작합니다.
+//
+// 앱이 쓰는 방식
+//   staffInviteCodes/{KUN-XXXX} = { uid, at }  — 사장님이 자기 uid로 처음 1번 만든다. 고치거나 지우지 않는다
+//   staffReferrals/{새 사장님 uid} = { refCode, refUid, newUid, at } — 새 사장님이 자기 문서 1번만 만든다
+//   초대한 사장님은 where('refUid','==',내 uid) 하나로 조회(복합 색인 필요 없음)
+//   무료 기간·초대 인원은 users/{ownerUid}/settings/billing 에 저장 — v51부터 쓰는 문서라 기존 규칙 그대로(사장님 본인 쓰기)
+
+match /staffInviteCodes/{code} {
+  allow get: if request.auth != null;
+  allow create: if request.auth != null
+    && code.matches('^KUN-[A-Z2-9]{4,6}$')
+    && request.resource.data.uid == request.auth.uid
+    && request.resource.data.keys().hasOnly(['uid', 'at']);
+  allow update, delete: if false;
+}
+
+match /staffReferrals/{newUid} {
+  allow read: if request.auth != null
+    && (resource.data.refUid == request.auth.uid || newUid == request.auth.uid);
+  allow create: if request.auth != null
+    && newUid == request.auth.uid
+    && request.resource.data.keys().hasOnly(['refCode', 'refUid', 'newUid', 'at'])
+    && request.resource.data.newUid == newUid
+    && request.resource.data.refUid != newUid
+    && exists(/databases/$(database)/documents/staffInviteCodes/$(request.resource.data.refCode))
+    && get(/databases/$(database)/documents/staffInviteCodes/$(request.resource.data.refCode)).data.uid == request.resource.data.refUid;
+  allow update, delete: if false;
+}
