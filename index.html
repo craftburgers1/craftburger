@@ -15,6 +15,7 @@
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="soloHolidays.js"></script>
+    <script src="staffInvite.js"></script>
     <!-- SOLO_DESIGN_V48: 가계부(가게콕핏)와 같은 글꼴 -->
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400&family=Noto+Serif+KR:wght@300;400&display=swap">
@@ -1708,13 +1709,14 @@
     <div id="staffGateModal" class="fixed inset-0 bg-black/70 hidden items-center justify-center p-3 sm:p-4 z-[70]" onclick="if (event.target === this) closeStaffGateModal()" role="dialog" aria-modal="true" aria-labelledby="staffGateTitle">
         <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-3">
             <h3 id="staffGateTitle" class="text-base font-bold text-gray-900 leading-snug">알바 등록 3번째부터는 입장권이 필요해요</h3>
-            <p class="text-sm text-gray-700 leading-relaxed">처음 두 번은 무료였어요. 9,900원 한 번 결제하면 이 매장은 계속 쓸 수 있어요. 알바를 지우고 다시 등록해도 횟수는 그대로예요.</p>
+            <p class="text-sm text-gray-700 leading-relaxed">처음 두 번은 무료였어요. 9,900원 한 번 결제하면 이 매장은 계속 쓸 수 있어요. 이번 달 무료코드는 14일, 친구 사장님을 초대하면 둘 다 7일씩 무료예요. 알바를 지우고 다시 등록해도 횟수는 그대로예요.</p>
             <button type="button" onclick="onStaffProPurchase()" class="w-full px-4 py-3 bg-gray-900 text-white text-sm font-bold rounded-xl">근태앱 9,900원 평생이용</button>
             <button type="button" onclick="openStaffGateModal(true)" class="w-full px-4 py-2.5 bg-white border border-gray-200 text-gray-700 text-sm font-bold rounded-xl">무료코드 입력</button>
+            <button type="button" onclick="openStaffInvite()" class="w-full px-4 py-2.5 bg-white border border-gray-200 text-gray-700 text-sm font-bold rounded-xl">친구 초대하고 7일 받기</button>
             <div id="staffGateCodeBox" class="hidden">
                 <div class="flex gap-2">
                     <label for="staffGateCodeInput" class="sr-only">무료코드</label>
-                    <input id="staffGateCodeInput" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="받은 코드를 넣어 주세요" onkeydown="if (event.key === 'Enter') redeemStaffCode()" class="flex-1 min-w-0 border border-gray-300 rounded-lg p-2.5 text-sm">
+                    <input id="staffGateCodeInput" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="무료코드 또는 친구 초대코드" onkeydown="if (event.key === 'Enter') redeemStaffCode()" class="flex-1 min-w-0 border border-gray-300 rounded-lg p-2.5 text-sm">
                     <button type="button" onclick="redeemStaffCode()" class="px-4 bg-gray-800 text-white text-sm font-bold rounded-lg">확인</button>
                 </div>
             </div>
@@ -2051,6 +2053,7 @@
             showDashboard();
             initRealtimeListeners();
             restoreStaffPlayPurchase();   // V52: Play에서 이미 산 근태앱 평생이용 복원(TWA 밖에서는 아무것도 안 함)
+            staffInviteSync();            // v52.2: 내 초대코드 잡기 · 친구 링크로 왔으면 +7일 · 내가 초대한 친구마다 +7일
         }
 
         function openTermsModal() {
@@ -7247,7 +7250,8 @@ body.sk #staffContractAlert:has(#staffContractBtn.bg-red-500) h4::after{content:
         <button type="button" data-act="store">가게 정보<small>주소 · 대표자 · 사업장 규모</small></button>
         <p id="staffGateCount" class="v51-count" hidden></p>
         <button type="button" id="staffGateBuyBtn" data-fn="onStaffProPurchase" hidden>근태앱 9,900원 평생이용<small>한 번 결제로 알바 등록 계속 무료</small></button>
-        <button type="button" id="staffGateCodeBtn" data-fn="openStaffGateCode" hidden>무료코드 입력</button>
+        <button type="button" id="staffGateCodeBtn" data-fn="openStaffGateCode" hidden>무료코드 입력<small>이번 달 코드 14일 · 친구 초대코드 7일</small></button>
+        <button type="button" id="staffGateInviteBtn" data-fn="openStaffInvite" hidden>친구 사장님 초대<small>친구가 이 링크로 시작하면 둘 다 7일 무료</small></button>
         <button type="button" id="staffGatePreviewBtn" data-fn="openStaffGateModal" hidden>잠금 안내 미리보기<small>테스트용 · 등록은 하지 않아요</small></button>
         <button type="button" data-view="calendar">급여 정산 · 급여명세서</button>
         <button type="button" data-view="entry">근무시간 대리입력</button>
@@ -7261,7 +7265,7 @@ body.sk #staffContractAlert:has(#staffContractBtn.bg-red-500) h4::after{content:
         <button type="button" data-act="credit">✦ 크레딧<small id="v50CreditBal"></small></button>
         <a href="https://craftburgers1.github.io/BUSINESS/" target="_blank" rel="noopener noreferrer">📒 가계부 ↗</a>
         <button type="button" data-fn="logout">로그아웃</button>
-        <p class="v50-ver">근태관리 <span id="v50VerText">v52.1</span></p>
+        <p class="v50-ver">근태관리 <span id="v50VerText">v52.2</span></p>
     </nav>
 </div>
 
@@ -8286,7 +8290,7 @@ function v50FillContract(f) {
 
 /* ── V50.5: 새 배포 바로 반영 — 홈 화면 앱을 백그라운드에서 다시 열면 예전 화면이 메모리에 남아 있을 수 있음.
    돌아올 때(화면 보임·bfcache 복원) version.json(캐시 안 함)과 비교해서 다르면 새로 연다. 창·입력 중이면 끝날 때까지 기다림 ── */
-const APP_VERSION = 'v52.1';   // version.json 과 같이 올림 · V52: 근태앱 평생이용 Google Play Billing(staff_lifetime_9900) 실제 결제 연결 · v51.1 변경(체험판 가게 정보 격리·알바 삭제 버튼·주소 예시 익명화) 포함
+const APP_VERSION = 'v52.2';   // version.json 과 같이 올림 · v52.2: 근태앱 무료코드 평생→14일 · 친구 초대(둘 다 7일, 가게콕핏과 같은 규칙) · V52: 근태앱 평생이용 Google Play Billing(staff_lifetime_9900) 실제 결제 연결 · v51.1 변경(체험판 가게 정보 격리·알바 삭제 버튼·주소 예시 익명화) 포함
 function v50Busy() {
     if (!document.getElementById('v50Drawer').hidden || !document.getElementById('v50Interview').hidden) return true;
     if ([...document.querySelectorAll('[id$="Modal"]')].some(m => !m.classList.contains('hidden'))) return true;
@@ -8326,13 +8330,14 @@ document.getElementById('v50VerText').textContent = APP_VERSION;
 /* ===== V51: 알바 등록 누적 2회 무료 · 3번째부터 근태앱 9,900원 평생이용 (스위치 기본 OFF) =====
    기록 문서: users/{ownerUid}/settings/billing
      totalStaffCreatedCount — 새로 등록할 때마다 +1. 알바를 지워도 줄지 않음. v51 이전 등록분은 세지 않음(0부터)
-     staffLifetime          — 근태앱 9,900원 결제·무료코드·마스터 코드 → true면 등록 무제한
+     staffLifetime          — 근태앱 9,900원 결제·마스터 코드 → true면 등록 무제한(평생)
+     staffFreeUntil         — v52.2: 이번 달 무료코드(14일)·친구 초대(7일)로 받은 무료 기간 끝(ms). 계산은 staffInvite.js
      isMaster               — 콘솔에서만 넣는 값(앱은 읽기만)
    근태앱 전용 상품: 가게콕핏 평생이용·대통령 진급과는 별개라 여기서는 절대 건드리지 않음 */
 const PAYWALL_ENABLED = false;   // 정식 출시 때 true. false 동안은 아무도 막지 않고 횟수만 쌓음
 const STAFF_TESTGATE = /[?&]testgate=1(?:&|#|$)/.test(location.search);   // 잠금 안내·구매 버튼 미리보기만(등록은 막지 않음)
 const STAFF_FREE_LIMIT = 2;
-const STAFF_FREE_CODES = { '2026-12': 'COCKPIT2612' };   // 가게콕핏과 같은 인스타 무료코드(그 달에만). 달마다 한 줄 추가
+const STAFF_FREE_CODES = { '2026-12': 'COCKPIT2612' };   // 가게콕핏과 같은 인스타 무료코드(그 달에만, 14일). 달마다 한 줄 추가
 const STAFF_MASTER_HASH = 'e65d0ee86c22942da7b35d682ab5ca5c67cb2e88a24d3216fcca2048000a263d';   // 마스터 코드 SHA-256(평문은 저장소에 두지 않음)
 let staffBilling = null;
 
@@ -8340,7 +8345,8 @@ const staffBillingRef = () => getDBRef('settings').doc('billing');
 async function loadStaffBilling() { const s = await staffBillingRef().get(); return (staffBilling = s.exists ? (s.data() || {}) : {}); }
 const staffIsLifetime = b => !!(b && (b.staffLifetime === true || b.isMaster === true));
 const staffCreatedCount = b => Math.max(0, Math.trunc(Number(b && b.totalStaffCreatedCount) || 0));
-const staffGateBlocks = b => staffCreatedCount(b) >= STAFF_FREE_LIMIT && !staffIsLifetime(b);
+const staffIsFree = b => StaffInvite.isFree(b, Date.now());   // 평생 또는 무료 기간(staffFreeUntil) 안
+const staffGateBlocks = b => staffCreatedCount(b) >= STAFF_FREE_LIMIT && !staffIsFree(b);
 
 // saveNewStaff 저장 직전. 스위치 꺼짐·체험판이면 서버에 묻지도 않고 바로 통과
 async function staffGateAllows() {
@@ -8414,17 +8420,115 @@ async function staffSha256(text) {
 }
 async function redeemStaffCode() {
     const input = document.getElementById('staffGateCodeInput'), msg = document.getElementById('staffGateMsg');
-    const code = input.value.trim().toUpperCase();
+    const code = StaffInvite.norm(input.value);
     if (!code) { msg.textContent = '코드를 넣어 주세요.'; return; }
     if (isStaffDemoMode) { msg.textContent = '둘러보기에서는 코드를 쓸 수 없어요.'; return; }
-    let by = code === STAFF_FREE_CODES[getKstParts().monthKey] ? `code:${code}` : '';
-    if (!by) { try { if (await staffSha256(code) === STAFF_MASTER_HASH) by = 'master'; } catch (_) {} }
-    if (!by) { msg.textContent = '맞지 않는 코드예요. 다시 한 번 확인해 주세요.'; return; }
-    try { await grantStaffLifetime(by); }
-    catch (e) { console.warn('[무료코드] 저장 실패:', e && e.message); msg.textContent = '저장하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.'; return; }
+    let masterOk = false;
+    try { masterOk = await staffSha256(code) === STAFF_MASTER_HASH; } catch (_) {}
+    let b;
+    try { b = await loadStaffBilling(); }
+    catch (e) { console.warn('[무료코드] 불러오기 실패:', e && e.message); msg.textContent = '확인하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.'; return; }
+    // v52.2: 이번 달 무료코드는 평생이 아니라 14일(코드마다 1번) — 가게콕핏과 같음. 마스터 코드·결제만 평생
+    const r = StaffInvite.applyCode(b, code, Date.now(), masterOk, staffInvite.myCode, STAFF_FREE_CODES);
+    if (!r.ok) { msg.textContent = r.msg; return; }
+    let text = r.msg;
+    try {
+        if (r.lifetime && !staffIsLifetime(b)) await grantStaffLifetime(r.lifetime);
+        if (r.patch) await saveStaffBilling(r.patch);
+        if (r.ref) { staffSetPendingRef(r.ref); if ((await staffSendRef()) === 'done') text = '친구 초대 확인! 7일 무료를 더했어요'; else text = '친구 코드를 확인하지 못했어요. 코드를 다시 확인해 주세요.'; }
+    } catch (e) { console.warn('[무료코드] 저장 실패:', e && e.message); msg.textContent = '저장하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.'; return; }
     input.value = '';
     closeStaffGateModal();
-    showDemoToast('확인됐어요! 이 매장은 알바 등록이 계속 무료예요');
+    showDemoToast(text);
+    refreshStaffGateDrawer();
+}
+async function saveStaffBilling(patch) {
+    await staffBillingRef().set({ ...patch, updatedAt: new Date().toISOString() }, { merge: true });
+    staffBilling = { ...(staffBilling || {}), ...patch };
+}
+
+/* ── v52.2 친구 초대: 가게콕핏(soloInvite.js)과 같은 규칙, 근태앱 데이터베이스 안에서 ──
+   ?ref=KUN-XXXX 로 들어오면 기억 → 사장님 로그인 뒤 staffReferrals/{내 uid} 1번 기록 + 나 +7일
+   내 코드로 들어온 기록(staffReferrals where refUid == 내 uid)마다 +7일. 규칙 게시 전이면 조용히 실패하고 다음 로그인 때 다시 */
+const STAFF_PEND_REF = 'staffPendingRef';
+const staffInvite = { myCode: '', busy: null };
+function staffSetPendingRef(code) { try { if (code) localStorage.setItem(STAFF_PEND_REF, code); else localStorage.removeItem(STAFF_PEND_REF); } catch (_) {} }
+function staffPendingRef() { try { return localStorage.getItem(STAFF_PEND_REF) || ''; } catch (_) { return ''; } }
+try { const r = StaffInvite.norm(new URLSearchParams(location.search).get('ref')); if (StaffInvite.REF_RE.test(r)) staffSetPendingRef(r); } catch (_) {}
+const staffAdminUid = () => (currentUser && currentUser.role === 'admin' && !isStaffDemoMode && auth.currentUser && auth.currentUser.uid === ownerUid) ? ownerUid : '';
+async function staffClaimInviteCode(uid) {
+    const hex = await staffSha256(uid);
+    for (let len = 4; len <= 6; len++) {
+        const code = StaffInvite.codeFromHex(hex, len), ref = db.collection('staffInviteCodes').doc(code);
+        try {
+            const s = await ref.get();
+            if (s.exists) { if ((s.data() || {}).uid === uid) return code; continue; }
+            await ref.set({ uid, at: Date.now() });
+            return code;
+        } catch (e) { console.warn('[초대] 코드 자리 잡기 실패(규칙 게시 전이면 정상):', e && e.code); return ''; }
+    }
+    return '';
+}
+// 결과: 'done'(지금 7일 붙음) · 'already' · false
+async function staffSendRef() {
+    const uid = staffAdminUid(), pending = staffPendingRef();
+    if (!uid || !pending) return false;
+    const b = staffBilling || await loadStaffBilling();
+    if (!StaffInvite.canSendRef(b, pending, staffInvite.myCode)) { staffSetPendingRef(''); return b.staffRefSent ? 'already' : false; }
+    try {
+        const mine = db.collection('staffReferrals').doc(uid), had = await mine.get();
+        let code = pending;
+        if (had.exists) code = (had.data() || {}).refCode || pending;
+        else {
+            const o = await db.collection('staffInviteCodes').doc(pending).get(), owner = o.exists ? (o.data() || {}).uid : '';
+            if (!owner || owner === uid) { staffSetPendingRef(''); return false; }   // 없는 코드·내 코드
+            await mine.set({ refCode: pending, refUid: owner, newUid: uid, at: Date.now() });
+        }
+        await saveStaffBilling(StaffInvite.joinPatch(b, code, Date.now()));
+        staffSetPendingRef('');
+        return 'done';
+    } catch (e) { console.warn('[초대] 친구 초대 기록 실패(규칙 게시 전이면 정상):', e && e.code); return false; }
+}
+async function staffCreditInvites() {
+    const uid = staffAdminUid(), b = staffBilling;
+    if (!uid || !b || !b.staffInviteCode) return 0;
+    try {
+        const sn = await db.collection('staffReferrals').where('refUid', '==', uid).get(), refs = [];
+        sn.forEach(d => refs.push(d.data() || {}));
+        const p = StaffInvite.creditPatch(b, refs, uid, Date.now());
+        if (!p) return 0;
+        const added = p.staffInviteCount - (b.staffInviteCount || 0);
+        await saveStaffBilling(p);
+        return added;
+    } catch (e) { console.warn('[초대] 초대 인원 확인 실패(규칙 게시 전이면 정상):', e && e.code); return 0; }
+}
+// 사장님 로그인 뒤 한 번(서랍·초대 버튼을 누를 때도): 기록 읽기 → 내 코드 → 친구 링크 처리 → 초대 인원 정산
+function staffInviteSync() {
+    const uid = staffAdminUid();
+    if (!uid) return Promise.resolve();
+    if (staffInvite.busy) return staffInvite.busy;
+    staffInvite.busy = (async () => {
+        const b = await loadStaffBilling();
+        if (b.staffInviteCode) staffInvite.myCode = b.staffInviteCode;
+        else { const c = await staffClaimInviteCode(uid); if (c) { staffInvite.myCode = c; await saveStaffBilling({ staffInviteCode: c }); } }
+        if ((await staffSendRef()) === 'done') showDemoToast('친구 초대로 들어오셨네요! 알바 등록 7일 무료를 드렸어요');
+        const n = await staffCreditInvites();
+        if (n > 0) showDemoToast(`초대한 친구 ${n}명이 시작했어요! 7일씩 무료가 늘었어요`);
+        refreshStaffGateDrawer();
+    })().catch(e => console.warn('[초대] 확인 실패:', e && e.message)).finally(() => { staffInvite.busy = null; });
+    return staffInvite.busy;
+}
+const staffInviteUrl = code => location.origin + location.pathname + '?ref=' + encodeURIComponent(code);
+async function openStaffInvite() {
+    if (isStaffDemoMode || !staffAdminUid()) { showDemoToast('사장님으로 로그인하면 초대 링크를 만들 수 있어요'); return; }
+    await staffInviteSync();
+    const code = staffInvite.myCode;
+    if (!code) { showDemoToast('초대 코드를 아직 만들지 못했어요. 잠시 뒤 다시 눌러 주세요'); return; }
+    const url = staffInviteUrl(code), text = `사장님, 제가 쓰는 근태앱 초대할게요! 이 링크로 들어와서 사장님으로 시작하면 우리 둘 다 알바 등록 7일 무료예요. (초대코드 ${code})`;
+    try { if (navigator.share) { await navigator.share({ title: '근태앱 초대', text, url }); return; } }
+    catch (e) { if (e && e.name === 'AbortError') return; }
+    try { await navigator.clipboard.writeText(text + '\n' + url); showDemoToast('초대 링크를 복사했어요. 친구에게 붙여 보내 주세요'); }
+    catch (_) { showDemoToast(url); }
 }
 function openStaffGateModal(showCode) {
     document.getElementById('staffGateCodeBox').classList.toggle('hidden', showCode !== true);
@@ -8440,10 +8544,14 @@ function refreshStaffGateDrawer() {
     const admin = !!(currentUser && currentUser.role === 'admin');
     const show = (id, on) => { document.getElementById(id).hidden = !on; };
     const paint = b => {
-        const life = staffIsLifetime(b), n = staffCreatedCount(b);
-        document.getElementById('staffGateCount').textContent = life ? `알바 등록 ${n}회 · 근태앱 평생이용 중` : `알바 등록 ${n}회 / 무료 ${STAFF_FREE_LIMIT}회`;
-        show('staffGateBuyBtn', admin && !life && (PAYWALL_ENABLED || STAFF_TESTGATE));
-        show('staffGateCodeBtn', admin && !life && (PAYWALL_ENABLED || STAFF_TESTGATE));
+        const life = staffIsLifetime(b), n = staffCreatedCount(b), left = StaffInvite.daysLeft(b, Date.now());
+        const inv = b && b.staffInviteCount ? ` · 초대 ${b.staffInviteCount}명` : '';
+        document.getElementById('staffGateCount').textContent = life ? `알바 등록 ${n}회 · 근태앱 평생이용 중`
+            : left > 0 ? `알바 등록 ${n}회 · 무료 ${left}일 남음${inv}` : `알바 등록 ${n}회 / 무료 ${STAFF_FREE_LIMIT}회${inv}`;
+        const offer = admin && !life && (PAYWALL_ENABLED || STAFF_TESTGATE);
+        show('staffGateBuyBtn', offer);
+        show('staffGateCodeBtn', offer);
+        show('staffGateInviteBtn', offer);
     };
     show('staffGateCount', admin);
     show('staffGatePreviewBtn', admin && STAFF_TESTGATE);
