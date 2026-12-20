@@ -1,12 +1,12 @@
 {
-  "name": "솔로운영 근태관리",
-  "short_name": "솔로운영 근태",
+  "name": "가게콕핏 근태관리",
+  "short_name": "가게콕핏 근태",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "lang": "ko",
-  "background_color": "#17243a",
-  "theme_color": "#17243a",
+  "background_color": "#f4f1ec",
+  "theme_color": "#f4f1ec",
   "icons": [
     {
       "src": "icons/icon-192.png",

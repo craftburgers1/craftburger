@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>솔로운영 · 근태·급여·계약 관리</title>
+    <title>가게콕핏 근태 · 근태·급여·계약 관리</title>
     <meta name="theme-color" content="#f4f1ec">
     <!-- PWA_INSTALL_V30: 홈 화면 추가 -->
     <link rel="manifest" href="manifest.json">
@@ -11,7 +11,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
-    <meta name="apple-mobile-web-app-title" content="솔로운영 근태">
+    <meta name="apple-mobile-web-app-title" content="가게콕핏 근태">
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="soloHolidays.js"></script>
@@ -34,7 +34,7 @@
         @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css');
         body { font-family: 'Pretendard', sans-serif; -webkit-tap-highlight-color: transparent; }
         .custom-scrollbar::-webkit-scrollbar { height: 4px; width: 4px; }
-        .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #c9c6bf; border-radius: 4px; }
         canvas { touch-action: none; }
         
         @media print {
@@ -49,77 +49,76 @@
 
         /* ===== Modern UI refresh: visual layer only; application logic unchanged ===== */
         :root {
-            --app-bg: #f4f6fa;
-            --app-ink: #172033;
-            --app-muted: #697586;
-            --app-line: #e7ebf2;
-            --app-accent: #e9a23b;
-            --app-accent-dark: #bd741b;
-            --app-navy: #17243a;
-            --app-shadow: 0 8px 28px rgba(24, 39, 75, .055);
+            --app-bg: #f4f1ec;
+            --app-ink: #1e1c18;
+            --app-muted: #8a857c;
+            --app-line: #e3e0d9;
+            --app-accent: #b89a6a;
+            --app-accent-dark: #8a6d3f;
+            --app-navy: #1e1c18;
+            --app-shadow: 0 1px 2px rgba(30, 28, 24, .04);
         }
         html { scroll-behavior: smooth; }
-        body { background: var(--app-bg) !important; color: var(--app-ink) !important; letter-spacing: -.012em; }
+        body { background: var(--app-bg) !important; color: var(--app-ink) !important; letter-spacing: 0; }
         body > div:first-child { min-height: 100vh; }
-        nav.sticky { background: linear-gradient(115deg, #17243a 0%, #243751 100%) !important; box-shadow: 0 5px 22px rgba(16, 29, 49, .16) !important; border-bottom: 1px solid rgba(255,255,255,.08); }
+        nav.sticky { background: #f4f1ec !important; box-shadow: none !important; border-bottom: 1px solid #e3e0d9; }
         nav .max-w-6xl { min-height: 68px; }
-        nav h1 { letter-spacing: -.035em !important; }
-        nav h1 > span:last-child { border-radius: 999px !important; padding: 5px 10px !important; }
-        #userInfoHeader button { border: 1px solid rgba(255,255,255,.13); border-radius: 10px !important; }
+        nav h1 { letter-spacing: -.02em !important; }
+        nav h1 > span:last-child { border-radius: 6px !important; padding: 4px 8px !important; }
+        #userInfoHeader button { border: 1px solid #ddd9d1; border-radius: 10px !important; }
         #loginSection, #staffDashboard > div, #adminDashboard > div,
         #staffDashboard section, #adminDashboard section {
             box-shadow: var(--app-shadow);
         }
-        #loginSection { border: 1px solid #e9edf4 !important; border-radius: 24px !important; box-shadow: 0 22px 60px rgba(24,39,75,.10) !important; }
-        #loginSection h2 { letter-spacing: -.04em; }
+        #loginSection { border: 1px solid #e3e0d9 !important; border-radius: 16px !important; box-shadow: none !important; }
+        #loginSection h2 { letter-spacing: -.02em; }
         #staffDashboard, #adminDashboard { padding-bottom: 28px; }
         #staffDashboard .bg-white, #adminDashboard .bg-white,
         #loginSection .bg-white { border-color: var(--app-line) !important; }
-        #staffDashboard .rounded-2xl, #adminDashboard .rounded-2xl { border-radius: 18px !important; }
+        #staffDashboard .rounded-2xl, #adminDashboard .rounded-2xl { border-radius: 16px !important; }
         #staffDashboard .shadow-md, #adminDashboard .shadow-md,
         #staffDashboard .shadow-sm, #adminDashboard .shadow-sm { box-shadow: var(--app-shadow) !important; }
-        #staffDashboard h2, #adminDashboard h2, #staffDashboard h3, #adminDashboard h3 { letter-spacing: -.035em; }
+        #staffDashboard h2, #adminDashboard h2, #staffDashboard h3, #adminDashboard h3 { letter-spacing: -.02em; }
         #staffDashboard h3, #adminDashboard h3 { line-height: 1.35; }
-        #adminDashboard > div:first-child { border-radius: 20px !important; overflow: hidden; }
-        #adminDashboard > div:first-child .bg-slate-900 { background: linear-gradient(120deg,#1b2b43,#304661) !important; }
-        button { transition: transform .16s ease, box-shadow .16s ease, background-color .16s ease, border-color .16s ease !important; }
-        button:not(:disabled):active { transform: translateY(1px) scale(.985); }
-        button.rounded-xl, button.rounded-lg { border-radius: 11px !important; }
-        button.shadow, button.shadow-md, button.shadow-sm { box-shadow: 0 4px 10px rgba(22,34,54,.09) !important; }
+        #adminDashboard > div:first-child { border-radius: 16px !important; overflow: hidden; }
+        #adminDashboard > div:first-child .bg-slate-900 { background: #1e1c18 !important; }
+        button { transition: transform .16s cubic-bezier(.22,1,.36,1), background-color .16s cubic-bezier(.22,1,.36,1), border-color .16s cubic-bezier(.22,1,.36,1), color .16s cubic-bezier(.22,1,.36,1) !important; }
+        button:not(:disabled):active { transform: scale(.98); }
+        button.rounded-xl, button.rounded-lg { border-radius: 10px !important; }
+        button.shadow, button.shadow-md, button.shadow-sm { box-shadow: none !important; }
         input:not([type=checkbox]):not([type=radio]), select, textarea {
-            border: 1px solid #dfe5ee !important; border-radius: 11px !important;
-            background-color: #fff !important; color: #172033 !important;
-            min-height: 42px; box-shadow: 0 1px 2px rgba(20,32,52,.025) !important;
+            border: 1px solid #ddd9d1 !important; border-radius: 10px !important;
+            background-color: #fff !important; color: #1e1c18 !important;
+            min-height: 44px; box-shadow: none !important;
             transition: border-color .15s ease, box-shadow .15s ease !important;
         }
-        input:focus, select:focus, textarea:focus { outline: none !important; border-color: #e5a13c !important; box-shadow: 0 0 0 3px rgba(233,162,59,.16) !important; }
-        input::placeholder, textarea::placeholder { color: #9aa4b2 !important; }
-        label { color: #536174; font-weight: 600; }
+        input:focus, select:focus, textarea:focus { outline: none !important; border-color: #b89a6a !important; box-shadow: 0 0 0 3px rgba(184,154,106,.24) !important; }
+        input::placeholder, textarea::placeholder { color: #a8a39a !important; }
+        label { color: #5c574f; font-weight: 600; }
         table { border-collapse: separate !important; border-spacing: 0; }
-        table th { color: #667386 !important; font-size: 11px !important; letter-spacing: .025em; text-transform: none; }
-        table td, table th { border-color: #edf0f5 !important; }
-        .custom-scrollbar { scrollbar-color: #c5ceda transparent; scrollbar-width: thin; }
-        #staffCalendarGrid, #adminCalendarGrid { background: #edf1f6 !important; border-color: #e5eaf1 !important; border-radius: 0 0 14px 14px !important; }
+        table th { color: #5c574f !important; font-size: 11px !important; letter-spacing: 0; text-transform: none; }
+        table td, table th { border-color: #e3e0d9 !important; }
+        .custom-scrollbar { scrollbar-color: #c9c6bf transparent; scrollbar-width: thin; }
+        #staffCalendarGrid, #adminCalendarGrid { background: #e3e0d9 !important; border-color: #e3e0d9 !important; border-radius: 0 0 12px 12px !important; }
         #staffCalendarGrid > *, #adminCalendarGrid > * { border-radius: 8px; }
-        #staffContractAlert { border-radius: 13px !important; border-left-width: 4px !important; }
-        #inputFormCard { border-radius: 18px !important; }
-        #staffDashboard .bg-slate-900, #adminDashboard .bg-slate-900 { background-color: #1d2b42 !important; }
-        #staffDashboard .text-amber-300, #adminDashboard .text-amber-300 { color: #f6c66f !important; }
-        [id$="Modal"] { backdrop-filter: blur(5px); }
-        [id$="Modal"] > div { border: 1px solid rgba(230,235,243,.9) !important; border-radius: 20px !important; box-shadow: 0 24px 80px rgba(12,22,38,.24) !important; }
+        #staffContractAlert { border-radius: 12px !important; border-left-width: 4px !important; }
+        #inputFormCard { border-radius: 16px !important; }
+        #staffDashboard .bg-slate-900, #adminDashboard .bg-slate-900 { background-color: #1e1c18 !important; }
+        #staffDashboard .text-amber-300, #adminDashboard .text-amber-300 { color: #b89a6a !important; }
+        [id$="Modal"] > div { border: 1px solid #e3e0d9 !important; border-radius: 20px !important; box-shadow: 0 8px 24px rgba(30,28,24,.12) !important; }
         #contractPrintArea, #payslipPrintArea, #prevContractPrintArea { box-shadow: none !important; border-radius: 8px !important; }
         @media (min-width: 768px) {
             .max-w-6xl { max-width: 1180px !important; }
-            #staffDashboard, #adminDashboard { gap: 22px !important; }
+            #staffDashboard, #adminDashboard { gap: 24px !important; }
         }
         @media (max-width: 640px) {
             nav .max-w-6xl { min-height: 60px; }
             nav h1 { font-size: 16px !important; }
-            #staffDashboard, #adminDashboard { gap: 14px !important; }
-            #loginSection { margin-top: 22px !important; padding: 22px !important; }
+            #staffDashboard, #adminDashboard { gap: 16px !important; }
+            #loginSection { margin-top: 24px !important; padding: 20px !important; }
             #staffDashboard .p-6, #adminDashboard .p-6 { padding: 16px !important; }
             [id$="Modal"] { align-items: flex-end !important; padding: 8px !important; }
-            [id$="Modal"] > div { max-height: 94vh; overflow-y: auto; border-radius: 20px 20px 14px 14px !important; }
+            [id$="Modal"] > div { max-height: 94vh; overflow-y: auto; border-radius: 20px 20px 16px 16px !important; }
         }
         @media print {
             body { background: #fff !important; }
@@ -156,7 +155,7 @@
                 <div class="flex items-center space-x-2">
                     <h1 class="solo-wordmark">가게콕핏 <small>근태</small></h1>
                 </div>
-                <button type="button" id="v50Gear" class="v50-gear" onclick="v50OpenDrawer()" aria-label="설정·메뉴">⚙️</button>
+                <button type="button" id="v50Gear" class="v50-gear" onclick="v50OpenDrawer()" aria-label="설정·메뉴"><i class="fa-solid fa-gear" aria-hidden="true"></i></button>
                 <div id="userInfoHeader" class="hidden flex items-center space-x-2 sm:space-x-3">
                     <!-- SOLO_WALLET_V31: ✦ 크레딧 칩 (사장님 로그인일 때만, 640px 이상. 폰은 대시보드 머리에 같은 칩) -->
                     <span id="soloWalletChipWrap" class="hidden items-center shrink-0 whitespace-nowrap max-sm:hidden">
@@ -174,7 +173,7 @@
         <!-- STAFF_DEMO_V27: 체험판 배너 (체험 모드일 때만 표시) -->
         <div id="staffDemoBanner" class="hidden bg-amber-100 border-b border-amber-300 text-amber-900" role="status">
             <div class="max-w-6xl mx-auto px-4 py-2 flex flex-wrap items-center justify-between gap-2">
-                <p class="text-xs sm:text-sm font-bold leading-snug">👀 체험판 둘러보기 중 <span class="font-semibold text-amber-800">(샘플 데이터 · 저장되지 않음)</span></p>
+                <p class="text-xs sm:text-sm font-bold leading-snug">체험판 둘러보기 중 <span class="font-semibold text-amber-800">(샘플 데이터 · 저장되지 않음)</span></p>
                 <button type="button" onclick="exitStaffDemoMode()" class="shrink-0 bg-white hover:bg-amber-50 border border-amber-400 text-amber-800 text-[11px] sm:text-xs font-bold px-3 py-1.5 rounded-lg transition">로그인 화면으로</button>
             </div>
         </div>
@@ -252,8 +251,8 @@
                     </div>
                 </div>
                 <div id="soloStaffPunch" class="solo-punch">
-                    <button type="button" onclick="soloPunch('start')" class="solo-btn-primary">⏰ 출근</button>
-                    <button type="button" onclick="soloPunch('end')" class="solo-btn-secondary">🏁 퇴근</button>
+                    <button type="button" onclick="soloPunch('start')" class="solo-btn-primary"><i class="fa-regular fa-clock" aria-hidden="true"></i>출근</button>
+                    <button type="button" onclick="soloPunch('end')" class="solo-btn-secondary"><i class="fa-solid fa-flag-checkered" aria-hidden="true"></i>퇴근</button>
                 </div>
                 <!-- STAFF_HOME_V34: 알바생 처음 화면 큰 단추 (누르면 그 기능만 보임) -->
                 <div id="staffHomeMenu" class="hidden grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
@@ -292,7 +291,7 @@
                 <div class="bg-gradient-to-r from-amber-500 to-amber-600 rounded-2xl p-5 sm:p-6 text-white shadow-lg space-y-4">
                     <div class="flex justify-between items-start">
                         <div>
-                            <p class="text-amber-100 text-[11px] sm:text-xs font-medium">반갑습니다!</p>
+                            <p class="text-amber-100 text-[11px] sm:text-xs font-medium">반갑습니다</p>
                             <h2 id="staffNameDisplay" class="text-xl sm:text-2xl font-bold mt-0.5"></h2>
                         </div>
                         <div class="text-right">
@@ -433,7 +432,7 @@
                     <div class="mt-3 bg-gray-50 p-3 rounded-xl border border-gray-200 space-y-2 text-xs">
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <div>
-                                <label class="block font-bold text-gray-700 mb-1">☕ 휴게시간 차감 선택</label>
+                                <label class="block font-bold text-gray-700 mb-1">휴게시간 차감 선택</label>
                                 <select id="staffBreakSelect" onchange="calculateWorkDuration()" class="w-full border border-gray-300 rounded-lg p-2 font-semibold bg-white">
                                     
                                     <option value="0">0분 (차감 안 함)</option>
@@ -449,7 +448,7 @@
                             <div class="flex items-center">
                                 <label class="flex items-center space-x-2 cursor-pointer bg-white p-2.5 rounded-lg border border-gray-300 w-full mt-auto">
                                     <input type="checkbox" id="staffExtraPayCheck" onchange="calculateWorkDuration()" class="w-4 h-4 text-amber-500 rounded focus:ring-amber-400">
-                                    <span class="font-bold text-gray-800 text-[11px] sm:text-xs">⚡ 야간·연장 가산수당 자동 계산 (1.5배)</span>
+                                    <span class="font-bold text-gray-800 text-[11px] sm:text-xs">야간·연장 가산수당 자동 계산 (1.5배)</span>
                                 </label>
                             </div>
                         </div>
@@ -517,8 +516,8 @@
                     </div>
                     <p id="soloKpiSub" class="solo-kpi-sub"></p>
                     <div class="solo-kpi-tools">
-                            <button type="button" onclick="openUserManualModal()" class="inline-flex items-center gap-1 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-300 text-[11px] sm:text-xs font-bold px-2.5 py-1 rounded-lg transition">📖 사용설명서</button>
-                            <button type="button" id="btnInstallAppAdmin" onclick="openInstallAppModal()" class="inline-flex items-center gap-1 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sky-300 text-[11px] sm:text-xs font-bold px-2.5 py-1 rounded-lg transition">📲 홈 화면 추가</button><!-- PWA_INSTALL_V30 -->
+                            <button type="button" onclick="openUserManualModal()" class="inline-flex items-center gap-1 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-300 text-[11px] sm:text-xs font-bold px-2.5 py-1 rounded-lg transition"><i class="fa-solid fa-book-open" aria-hidden="true"></i>사용설명서</button>
+                            <button type="button" id="btnInstallAppAdmin" onclick="openInstallAppModal()" class="inline-flex items-center gap-1 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sky-300 text-[11px] sm:text-xs font-bold px-2.5 py-1 rounded-lg transition"><i class="fa-solid fa-mobile-screen" aria-hidden="true"></i>홈 화면 추가</button><!-- PWA_INSTALL_V30 -->
                             <!-- SOLO_WALLET_V31: 폰용 ✦ 크레딧 칩(640px 이상에서는 상단 메뉴줄 칩을 씀) -->
                             <span id="soloWalletChipWrapM" class="hidden items-center sm:hidden">
                                 <button type="button" id="soloWalletChipM" onclick="soloWalletChipClick()" class="hidden items-center gap-1 whitespace-nowrap bg-slate-800 hover:bg-slate-700 border border-amber-500/40 text-amber-300 text-[11px] font-bold px-2.5 py-1 rounded-lg transition" title="크레딧 안내 · 길게 누르면 연결 해제">✦ <span id="soloWalletBalanceM">0</span></button>
@@ -663,7 +662,7 @@
                         <div class="mt-3 bg-gray-50 p-3 rounded-xl border border-gray-200 space-y-2 text-xs">
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 <div>
-                                    <label class="block font-bold text-gray-700 mb-1">☕ 휴게시간 차감 선택</label>
+                                    <label class="block font-bold text-gray-700 mb-1">휴게시간 차감 선택</label>
                                     <select id="adminBreakSelect" class="w-full border border-gray-300 rounded-lg p-2 font-semibold bg-white">
                                         
                                         <option value="0">0분 (차감 안 함)</option>
@@ -679,7 +678,7 @@
                                 <div class="flex items-center">
                                     <label class="flex items-center space-x-2 cursor-pointer bg-white p-2.5 rounded-lg border border-gray-300 w-full mt-auto">
                                         <input type="checkbox" id="adminExtraPayCheck" class="w-4 h-4 text-amber-500 rounded focus:ring-amber-400">
-                                        <span class="font-bold text-gray-800 text-[11px] sm:text-xs">⚡ 야간·연장 가산수당 자동 계산 (1.5배)</span>
+                                        <span class="font-bold text-gray-800 text-[11px] sm:text-xs">야간·연장 가산수당 자동 계산 (1.5배)</span>
                                     </label>
                                 </div>
                             </div>
@@ -1071,7 +1070,7 @@
                         <div class="bg-blue-50 p-2 rounded border border-blue-200 mt-2">
                             <label class="flex items-center space-x-2 cursor-pointer">
                                 <input type="checkbox" id="saveShopDefaultCheck" checked class="w-4 h-4 text-blue-600 rounded">
-                                <span class="font-bold text-blue-900 text-[11px]">☑️ 다음에도 사업주 정보(대표자, 연락처, 사업장명, 주소, 업무) 기본값으로 저장</span>
+                                <span class="font-bold text-blue-900 text-[11px]">다음에도 사업주 정보(대표자, 연락처, 사업장명, 주소, 업무) 기본값으로 저장</span>
                             </label>
                         </div>
 
@@ -1260,7 +1259,7 @@
                     </div>
 
                     <div class="border-t-2 border-dashed border-gray-300 pt-3 mt-3">
-                        <label class="block text-xs font-bold text-slate-900 mb-1">✍️ 사용자(사장님) 전자 서명 <span class="text-red-500">*필수</span></label>
+                        <label class="block text-xs font-bold text-slate-900 mb-1">사용자(사장님) 전자 서명 <span class="text-red-500">*필수</span></label>
                         <div class="border-2 border-amber-400 rounded-lg bg-amber-50/30 relative">
                             <canvas id="ownerCanvas" class="w-full h-24 cursor-crosshair rounded-lg"></canvas>
                             <button onclick="clearCanvas('ownerCanvas')" class="absolute top-2 right-2 bg-gray-200 hover:bg-gray-300 text-gray-700 text-[10px] px-2 py-1 rounded font-bold">지우기</button>
@@ -1348,7 +1347,7 @@
 
             <!-- Staff Signature Area in Modal -->
             <div id="staffSignSection" class="hidden border-t pt-3 space-y-2 no-print">
-                <label class="block text-xs font-bold text-red-600">✍️ 알바생 스마트폰 터치 서명 <span class="text-red-500">*필수</span></label>
+                <label class="block text-xs font-bold text-red-600">알바생 스마트폰 터치 서명 <span class="text-red-500">*필수</span></label>
                 <div class="border-2 border-red-300 rounded-lg bg-gray-50 relative">
                     <canvas id="staffCanvas" class="w-full h-32 cursor-crosshair rounded-lg"></canvas>
                     <button onclick="clearCanvas('staffCanvas')" class="absolute top-2 right-2 bg-gray-200 hover:bg-gray-300 text-gray-700 text-[10px] px-2 py-1 rounded">지우기</button>
@@ -1510,7 +1509,7 @@
 
             <div class="bg-gray-50 p-3 rounded-xl border border-gray-200 space-y-2 text-xs">
                 <div>
-                    <label class="block font-bold text-gray-700 mb-1">☕ 휴게시간 차감 선택</label>
+                    <label class="block font-bold text-gray-700 mb-1">휴게시간 차감 선택</label>
                     <select id="editBreakSelect" onchange="calculateEditDuration()" class="w-full border border-gray-300 rounded-lg p-2 font-semibold bg-white">
                         <option value="auto">자동 계산 (4h: 30분 / 8h: 1시간)</option>
                         <option value="0">0분 (차감 안 함)</option>
@@ -1522,7 +1521,7 @@
                 </div>
                 <label class="flex items-center space-x-2 cursor-pointer bg-white p-2 rounded-lg border border-gray-300">
                     <input type="checkbox" id="editExtraPayCheck" onchange="calculateEditDuration()" class="w-4 h-4 text-amber-500 rounded focus:ring-amber-400">
-                    <span class="font-bold text-gray-800 text-[11px] sm:text-xs">⚡ 야간·연장 가산수당 자동 계산 (1.5배)</span>
+                    <span class="font-bold text-gray-800 text-[11px] sm:text-xs">야간·연장 가산수당 자동 계산 (1.5배)</span>
                 </label>
             </div>
 
@@ -1668,16 +1667,16 @@
     <div id="staffArcadeModal" class="fixed inset-0 bg-black/70 hidden items-center justify-center p-3 sm:p-4 z-[70]" onclick="if (event.target === this) closeStaffArcade()" role="dialog" aria-modal="true" aria-labelledby="staffArcadeTitle">
         <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl max-h-[85vh] flex flex-col">
             <div class="flex items-start justify-between border-b pb-3">
-                <div><h3 id="staffArcadeTitle" class="text-base font-bold text-gray-900">🕹️ 오락실 — 게임 2종</h3><p class="text-[11px] sm:text-xs text-gray-500 mt-0.5">쉬는 시간에 잠깐! 게임은 새 창에서 열려요.</p></div>
+                <div><h3 id="staffArcadeTitle" class="text-base font-bold text-gray-900">오락실 — 게임 2종</h3><p class="text-[11px] sm:text-xs text-gray-500 mt-0.5">쉬는 시간에 잠깐 해 보세요. 게임은 새 창에서 열려요.</p></div>
                 <button type="button" onclick="closeStaffArcade()" aria-label="닫기" class="text-gray-400 hover:text-gray-700 text-lg font-bold px-2">&times;</button>
             </div>
             <div class="flex-1 overflow-y-auto pt-3 space-y-3">
                 <div class="rounded-xl border border-gray-200 p-3 space-y-2">
-                    <div class="flex items-center gap-3"><span class="text-4xl leading-none">👻</span><div><h4 class="text-sm font-extrabold text-gray-900">진상손님 퇴마사</h4><p class="text-xs text-gray-600 leading-snug mt-0.5">진상손님이 입구로 몰려와요. 직접 탭해서 퇴마하고, 카드로 직원을 배치해 입구를 지켜내세요!</p></div></div>
+                    <div class="flex items-center gap-3"><span class="text-4xl leading-none">👻</span><div><h4 class="text-sm font-extrabold text-gray-900">진상손님 퇴마사</h4><p class="text-xs text-gray-600 leading-snug mt-0.5">진상손님이 입구로 몰려와요. 직접 탭해서 퇴마하고, 카드로 직원을 배치해 입구를 지켜 내세요.</p></div></div>
                     <a href="https://craftburgers1.github.io/jinsang-exorcist/" target="_blank" rel="noopener noreferrer" class="block w-full text-center py-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-900 text-sm font-extrabold transition">▶ 게임 시작</a>
                 </div>
                 <div class="rounded-xl border border-gray-200 p-3 space-y-2">
-                    <div class="flex items-center gap-3"><span class="text-4xl leading-none">🪐</span><div><h4 class="text-sm font-extrabold text-gray-900">코스모 팡 · COSMO PANG</h4><p class="text-xs text-gray-600 leading-snug mt-0.5">태양계 행성의 공전이 중력을 바꾸는 우주 블록 퍼즐이에요. 블록을 끌어 줄을 맞히고, 행성을 끌어 중력을 바꿔 보세요!</p></div></div>
+                    <div class="flex items-center gap-3"><span class="text-4xl leading-none">🪐</span><div><h4 class="text-sm font-extrabold text-gray-900">코스모 팡 · COSMO PANG</h4><p class="text-xs text-gray-600 leading-snug mt-0.5">태양계 행성의 공전이 중력을 바꾸는 우주 블록 퍼즐이에요. 블록을 끌어 줄을 맞히고, 행성을 끌어 중력을 바꿔 보세요.</p></div></div>
                     <a href="https://craftburgers1.github.io/cosmo-pang/" target="_blank" rel="noopener noreferrer" class="block w-full text-center py-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-900 text-sm font-extrabold transition">▶ 게임 시작</a>
                 </div>
             </div>
@@ -1689,7 +1688,7 @@
     <div id="soloWalletInfoModal" class="fixed inset-0 bg-black/70 hidden items-center justify-center p-3 sm:p-4 z-[70]" onclick="if (event.target === this) closeSoloWalletInfo()" role="dialog" aria-modal="true" aria-labelledby="soloWalletInfoTitle">
         <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl max-h-[85vh] flex flex-col">
             <div class="flex items-start justify-between border-b pb-3">
-                <h3 id="soloWalletInfoTitle" class="text-base font-bold text-gray-900">✦ 크레딧</h3>
+                <h3 id="soloWalletInfoTitle" class="text-base font-bold text-gray-900">크레딧</h3>
                 <button type="button" onclick="closeSoloWalletInfo()" aria-label="닫기" class="text-gray-400 hover:text-gray-700 text-lg font-bold px-2">&times;</button>
             </div>
             <div class="flex-1 overflow-y-auto text-sm text-gray-700 leading-relaxed pt-3 space-y-2">
@@ -1728,7 +1727,7 @@
         <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl max-h-[85vh] flex flex-col">
             <div class="flex items-start justify-between border-b pb-3">
                 <div>
-                    <h3 id="installAppTitle" class="text-base font-bold text-gray-900">📲 홈 화면에 추가</h3>
+                    <h3 id="installAppTitle" class="text-base font-bold text-gray-900">홈 화면에 추가</h3>
                     <p class="text-[11px] sm:text-xs text-gray-500 mt-0.5">앱처럼 전체 화면으로 열려요 (주소창 없음)</p>
                 </div>
                 <button type="button" onclick="closeInstallAppModal()" aria-label="닫기" class="text-gray-400 hover:text-gray-700 text-lg font-bold px-2">&times;</button>
@@ -1742,26 +1741,26 @@
     <div id="userManualModal" class="fixed inset-0 bg-black/70 hidden items-center justify-center p-3 sm:p-4 z-[70]" onclick="if (event.target === this) closeUserManualModal()" role="dialog" aria-modal="true" aria-labelledby="userManualTitle">
         <div class="bg-white rounded-2xl max-w-2xl w-full p-5 shadow-2xl max-h-[85vh] flex flex-col">
             <div class="flex items-center justify-between border-b pb-3">
-                <h3 id="userManualTitle" class="text-base font-bold text-gray-900">📖 솔로운영 근태관리 사용설명서</h3>
+                <h3 id="userManualTitle" class="text-base font-bold text-gray-900">가게콕핏 근태관리 사용설명서</h3>
                 <button type="button" onclick="closeUserManualModal()" aria-label="닫기" class="text-gray-400 hover:text-gray-700 text-lg font-bold px-2">&times;</button>
             </div>
             <div class="flex-1 overflow-y-auto text-xs sm:text-sm text-gray-700 leading-relaxed pt-3 space-y-3">
                 <p class="text-gray-600">사장님은 <b>구글 계정</b>으로, 알바생은 사장님이 알려준 <b>매장 연결 코드 + 직원 로그인 코드 + 비밀번호</b>로 접속합니다.</p>
                 <section class="rounded-xl border border-amber-200 bg-amber-50/60 p-3 sm:p-4 space-y-2">
-                    <h4 class="font-extrabold text-amber-900 text-sm sm:text-base">👔 사장님(관리자)</h4>
+                    <h4 class="font-extrabold text-amber-900 text-sm sm:text-base">사장님(관리자)</h4>
                     <ol class="list-decimal pl-5 space-y-1.5">
                         <li><b>로그인</b>: 로그인 화면에서 <b>[관리자(사장님) 접속]</b> → <b>[Google 계정으로 사장님 로그인]</b>. 처음 로그인하면 이용약관·개인정보처리방침 동의 창이 나옵니다.</li>
-                        <li><b>알바생 등록</b>: 처음 화면의 <b>[👥 직원 목록 · 급여]</b> → <b>[+ 신규 알바생]</b> → 이름·주소·연락처·기본 시급·정기 근무 요일·출근/퇴근 시간·초기 비밀번호(8자 이상)를 넣고 <b>[등록]</b>. 등록이 끝나면 <b>직원 로그인 코드(숫자 8자리)</b>가 화면에 나옵니다.</li>
+                        <li><b>알바생 등록</b>: 처음 화면의 <b>[직원 목록 · 급여]</b> → <b>[+ 신규 알바생]</b> → 이름·주소·연락처·기본 시급·정기 근무 요일·출근/퇴근 시간·초기 비밀번호(8자 이상)를 넣고 <b>[등록]</b>. 등록이 끝나면 <b>직원 로그인 코드(숫자 8자리)</b>가 화면에 나옵니다.</li>
                         <li><b>직원에게 3가지 전달</b>: ① <b>매장 연결 코드</b> – 대시보드 위 “우리 매장 알바 전용 코드”의 <b>[코드 복사]</b> ② <b>직원 로그인 코드</b> – 알바생 목록에서 확인·<b>[코드 복사]</b> ③ <b>초기 비밀번호</b> – 등록할 때 정한 것을 따로 알려 주세요.</li>
-                        <li><b>출퇴근 기록</b>: 직원이 앱에서 출근·퇴근 시각을 입력해 제출하면 기록이 쌓입니다. 처음 화면의 <b>[📅 달력 · 급여명세서]</b>에서 알바생을 선택하면 근무 달력에서 시각을 바로 고칠 수 있고, <b>[계약시간 일괄 입력]</b>으로 계약한 근무요일의 근무를 한 번에 넣을 수 있습니다(오늘까지, 기록 없는 날만).</li>
+                        <li><b>출퇴근 기록</b>: 직원이 앱에서 출근·퇴근 시각을 입력해 제출하면 기록이 쌓입니다. 처음 화면의 <b>[달력 · 급여명세서]</b>에서 알바생을 선택하면 근무 달력에서 시각을 바로 고칠 수 있고, <b>[계약시간 일괄 입력]</b>으로 계약한 근무요일의 근무를 한 번에 넣을 수 있습니다(오늘까지, 기록 없는 날만).</li>
                         <li><b>급여·주휴수당 계산</b>: 알바생 목록의 <b>[기간 정산 / 급여명세서]</b> → 정산 기간 선택 → <b>[정산 / 급여명세서 미리보기]</b>. 출퇴근 기록으로 기본급·주휴수당·가산금이 자동 계산됩니다. 공제 금액은 명세서 화면에서 확인하세요.</li>
                         <li><b>급여명세서 PDF</b>: 명세서 창 아래 <b>[급여명세서 PDF 저장하기]</b>. 휴대폰에서 바로 저장이 안 되면 인쇄 창이 열리니, 거기서 “PDF로 저장”을 고르세요.</li>
                         <li><b>전자근로계약서</b>: 알바생 목록의 <b>[+ 계약서 작성]</b> → 내용 확인 → 사장님 서명 후 저장. 직원이 앱에서 터치 서명하면 “서명 완료”로 바뀝니다. 시급·근무조건이 바뀌면 <b>[시급·근무조건 수정]</b>으로 변경 계약서를 새로 작성합니다.</li>
-                        <li><b>그 밖에</b>: 처음 화면의 <b>[🏖️ 연차 · 휴가]</b>에서 휴가 신청 승인, <b>[✅ 업무 매뉴얼]</b>에서 직원 체크리스트 편집, <b>[전체 근무기록 백업 (CSV)]</b>으로 기록 내려받기. 직원이 비밀번호를 잊으면 목록의 <b>[초기화]</b>로 새 비밀번호를 정하면 <b>새 로그인 코드</b>가 발급됩니다.</li>
+                        <li><b>그 밖에</b>: 처음 화면의 <b>[연차 · 휴가]</b>에서 휴가 신청 승인, <b>[업무 매뉴얼]</b>에서 직원 체크리스트 편집, <b>[전체 근무기록 백업 (CSV)]</b>으로 기록 내려받기. 직원이 비밀번호를 잊으면 목록의 <b>[초기화]</b>로 새 비밀번호를 정하면 <b>새 로그인 코드</b>가 발급됩니다.</li>
                     </ol>
                 </section>
                 <section class="rounded-xl border border-blue-200 bg-blue-50/60 p-3 sm:p-4 space-y-2">
-                    <h4 class="font-extrabold text-blue-900 text-sm sm:text-base">🙋 직원(알바생)</h4>
+                    <h4 class="font-extrabold text-blue-900 text-sm sm:text-base">직원(알바생)</h4>
                     <ol class="list-decimal pl-5 space-y-1.5">
                         <li><b>매장 연결</b>: 로그인 화면 <b>[알바생 접속]</b> → 사장님이 준 <b>매장 연결 코드</b> 입력 → <b>[조회]</b>. 코드는 휴대폰에 저장됩니다.</li>
                         <li><b>로그인</b>: <b>직원 로그인 코드(숫자 8자리)</b>와 <b>비밀번호</b>를 넣고 <b>[알바생 로그인]</b>. 처음 로그인하면 내 개인정보 처리 안내가 나옵니다.</li>
@@ -1772,8 +1771,8 @@
                     </ol>
                 </section>
                 <section class="rounded-xl border border-emerald-200 bg-emerald-50/60 p-3 sm:p-4 space-y-2">
-                    <h4 class="font-extrabold text-emerald-900 text-sm sm:text-base">📒 가계부 연동</h4>
-                    <p>사장님 처음 화면의 <b>[📒 가계부]</b> 단추을 누르면 솔로운영 가계부(별도 앱)가 새 창으로 열립니다. 가계부는 따로 로그인합니다.</p>
+                    <h4 class="font-extrabold text-emerald-900 text-sm sm:text-base">가계부 연동</h4>
+                    <p>사장님 처음 화면의 <b>[가계부]</b> 단추를 누르면 가게콕핏 가계부(별도 앱)가 새 창으로 열립니다. 가계부는 따로 로그인합니다.</p>
                 </section>
             </div>
             <div class="pt-3 text-right"><button type="button" onclick="closeUserManualModal()" class="px-4 py-2 bg-gray-800 text-white text-xs font-bold rounded-xl">닫기</button></div>
@@ -5798,7 +5797,7 @@ downloadPayslipPDFFromModal = async function () {
 .admin-tabbar::-webkit-scrollbar { display:none; }
 .admin-tabbar > * { flex:0 0 auto !important; white-space:nowrap; padding-left:16px !important; padding-right:16px !important; scroll-snap-align:center; }
 @media (min-width:768px) { .admin-tabbar > * { flex:1 1 0 !important; } }
-.contract-history-more > summary { cursor:pointer; font-size:12px; font-weight:700; color:#697586; padding:8px 4px; }
+.contract-history-more > summary { cursor:pointer; font-size:12px; font-weight:600; color:#8a857c; padding:8px 4px; }
 .contract-history-more[open] > summary { margin-bottom:6px; }
 .contract-history-more > div { margin-top:8px; }
 </style>
@@ -7071,7 +7070,7 @@ function openAdminDayModal(dateStr) {
   --serif:'Noto Serif KR', Georgia, serif;
   --sans:'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', system-ui, sans-serif;
   --mono:'IBM Plex Mono', 'Pretendard', ui-monospace, monospace;
-  --r-card:22px; --r-pill:999px; --danger:#b4543f; --card:#fffdf9;
+  --r-card:16px; --r-pill:999px; --danger:#b4543f; --card:#fffdf9;
 }
 @media screen {
 body.sk{background:var(--paper)!important;color:var(--ink)!important;font-family:var(--sans);word-break:keep-all;overflow-wrap:break-word;-webkit-font-smoothing:antialiased}
@@ -7082,8 +7081,8 @@ body.sk{background:var(--paper)!important;color:var(--ink)!important;font-family
 .sk :focus-visible{outline:2px solid var(--brass)!important;outline-offset:2px}
 .sk ::selection{background:var(--butter);color:var(--ink)}
 .sk .max-w-6xl{max-width:1100px!important}
-.solo-mono{font-family:var(--mono);font-size:11px;letter-spacing:.4px;color:var(--muted)}
-.solo-pill{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:500;color:var(--ink);background:var(--sage);padding:4px 10px;border-radius:999px;white-space:nowrap}
+.solo-mono{font-family:var(--mono);font-size:11px;letter-spacing:0;color:var(--muted)}
+.solo-pill{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:500;color:var(--ink);background:var(--sage);padding:4px 8px;border-radius:6px;white-space:nowrap}
 .solo-pill.is-demo{background:var(--butter)}
 .solo-pill.is-demo::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--apricot)}
 .solo-pill.is-need{background:var(--danger);color:#fff}
@@ -7092,9 +7091,9 @@ body.sk{background:var(--paper)!important;color:var(--ink)!important;font-family
 /* ── 상단 내비 ── */
 body.sk nav.bg-slate-900{background:rgba(244,241,236,.92)!important;color:var(--ink)!important;box-shadow:none!important;border-bottom:1px solid var(--rule)!important}
 .solo-wordmark{display:inline-flex;align-items:baseline;gap:8px;font-family:var(--serif);font-weight:300;font-size:22px!important;color:var(--brass);letter-spacing:-.5px!important;white-space:nowrap}
-.solo-wordmark small{font-family:var(--mono);font-size:11px;letter-spacing:.4px;color:var(--muted)}
-body.sk nav #loggedInBadge{background:transparent!important;color:var(--muted)!important;border:1px solid var(--rule-light);font-family:var(--mono);font-size:10.5px!important;font-weight:400!important;max-width:44vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-body.sk nav.bg-slate-900 button{background:var(--cream)!important;color:var(--ink)!important;border:1px solid var(--rule-light)!important;border-radius:999px!important}
+.solo-wordmark small{font-family:var(--mono);font-size:11px;letter-spacing:0;color:var(--muted)}
+body.sk nav #loggedInBadge{background:transparent!important;color:var(--muted)!important;border:1px solid var(--rule-light);font-family:var(--mono);font-size:11px!important;font-weight:400!important;border-radius:6px!important;max-width:44vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body.sk nav.bg-slate-900 button{background:var(--cream)!important;color:var(--ink)!important;border:1px solid var(--rule-light)!important;border-radius:10px!important}
 body.sk #staffDemoBanner{background:var(--butter)!important;border-color:var(--rule-light)!important;color:var(--ink)!important}
 body.sk #staffDemoBanner span{color:#6f5a36!important}
 
@@ -7107,14 +7106,14 @@ body.sk #loginSection,
 body.sk #staffDashboard div.bg-white.rounded-2xl:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)),body.sk #adminDashboard div.bg-white.rounded-2xl:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)),
 body.sk #staffDashboard div.bg-white.rounded-xl:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)),body.sk #adminDashboard div.bg-white.rounded-xl:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)),
 body.sk #staffDashboard section.bg-white:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)),body.sk #adminDashboard section.bg-white:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)),
-body.sk #staffDashboard div[data-sk="dash"],body.sk #adminDashboard div[data-sk="dash"]{background:rgba(255,250,243,.8)!important;-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3);border:1px solid rgba(255,255,255,.7)!important;border-radius:var(--r-card)!important;box-shadow:0 6px 24px rgba(110,70,40,.12)!important}
-body.sk #loginSection{border-radius:24px!important}
-body.sk [id$="Modal"]>div{background:rgba(255,250,243,.94)!important;-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3);border:1px solid rgba(255,255,255,.7)!important;border-radius:24px!important;box-shadow:0 24px 80px rgba(30,28,24,.22)!important}
+body.sk #staffDashboard div[data-sk="dash"],body.sk #adminDashboard div[data-sk="dash"]{background:var(--card)!important;border:1px solid var(--rule)!important;border-radius:var(--r-card)!important;box-shadow:0 1px 2px rgba(30,28,24,.04)!important}
+body.sk #loginSection{border-radius:16px!important}
+body.sk [id$="Modal"]>div{background:var(--card)!important;border:1px solid var(--rule)!important;border-radius:20px!important;box-shadow:0 8px 24px rgba(30,28,24,.12)!important}
 body.sk [id$="Modal"]{background-color:rgba(30,28,24,.45)!important}
 
-/* ── 버튼: 알약 ── */
+/* ── 버튼: 컨트롤 반경 10(주요 버튼 .v50-btn·출퇴근만 알약) ── */
 .sk button[class*="rounded"]:not(.rounded-2xl):not(.rounded-3xl):not(.flex-col):where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)),
-.sk a[class*="rounded"][class*="font-bold"]:not(.rounded-2xl):not(.flex-col):where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){border-radius:999px!important}
+.sk a[class*="rounded"][class*="font-bold"]:not(.rounded-2xl):not(.flex-col):where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){border-radius:10px!important}
 .sk button.w-full[class*="py-3"]:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)),.sk a.w-full[class*="py-3"]:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){min-height:48px;font-size:15px;font-weight:600}
 .sk [id$="Modal"] button[class*="py-2"]:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){min-height:40px}
 .sk button:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){box-shadow:none!important}
@@ -7124,53 +7123,54 @@ body.sk button.bg-amber-400:where(:not(#contractPrintArea):not(#contractPrintAre
 body.sk.sk #staffDashboard .bg-gradient-to-r button,body.sk.sk #adminDashboard .bg-gradient-to-r button{background:var(--on-dark)!important;color:var(--ink)!important}
 
 /* ── 입력칸 ── */
-.sk input:not([type=checkbox]):not([type=radio]):where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)),.sk select:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)),.sk textarea:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){background-color:#fff!important;border:1px solid var(--rule-light)!important;border-radius:14px!important;color:var(--ink)!important;box-shadow:none!important}
+.sk input:not([type=checkbox]):not([type=radio]):where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)),.sk select:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)),.sk textarea:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){background-color:#fff!important;border:1px solid var(--rule-light)!important;border-radius:10px!important;color:var(--ink)!important;box-shadow:none!important}
 .sk input:not([type=checkbox]):not([type=radio]):where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)):focus,.sk select:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)):focus,.sk textarea:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)):focus{border-color:var(--brass)!important;outline:2px solid var(--brass)!important;outline-offset:1px;box-shadow:none!important}
 .sk input[type=checkbox]:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)),.sk input[type=radio]:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){accent-color:var(--espresso)}
 .sk input::placeholder,.sk textarea::placeholder{color:#a8a39a!important}
 .sk label:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){color:#5c574f}
 
 /* ── 표 ── */
-.sk table th:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){background:var(--cream)!important;color:#5c574f!important;font-family:var(--mono);font-size:11px!important;font-weight:400!important;letter-spacing:.4px}
+.sk table th:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){background:var(--cream)!important;color:#5c574f!important;font-family:var(--mono);font-size:11px!important;font-weight:400!important;letter-spacing:0}
 .sk table td:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)),.sk table th:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){border-color:var(--rule)!important}
 .sk #staffCalendarGrid,.sk #adminCalendarGrid{background:var(--rule)!important;border-color:var(--rule)!important}
 
 /* ── 조회 월(기능 화면 위쪽 막대) ── */
 .solo-month{display:flex;align-items:center;gap:8px}
-.solo-month label{font-family:var(--mono);font-size:11px;letter-spacing:.4px;color:var(--muted)!important;font-weight:400}
+.solo-month label{font-family:var(--mono);font-size:11px;letter-spacing:0;color:var(--muted)!important;font-weight:400}
 
 /* ── 처음 화면 메뉴(더 보기) ── */
 body.sk #adminDashboard #adminHomeMenu,body.sk #staffDashboard #staffHomeMenu{background:var(--card);border:1px solid var(--rule);border-radius:var(--r-card)}
-.sk #adminHomeMenu::before,.sk #staffHomeMenu::before{content:"더 보기";font-family:var(--mono);font-size:11px;letter-spacing:.4px;color:var(--muted);padding:12px 20px 4px}
+.sk #adminHomeMenu::before,.sk #staffHomeMenu::before{content:"더 보기";font-family:var(--mono);font-size:11px;letter-spacing:0;color:var(--muted);padding:12px 20px 4px}
 .sk #adminHomeMenu>*+*,.sk #staffHomeMenu>*+*{border-top:1px solid var(--rule)!important}
 .sk #adminHomeMenu>*,.sk #staffHomeMenu>*{min-height:60px!important}
-.sk #adminHomeMenu .sk-ic,.sk #staffHomeMenu .sk-ic{color:#8a6d3f!important;width:36px;height:36px;border-radius:12px;font-size:14px}
+.sk #adminHomeMenu .sk-ic,.sk #staffHomeMenu .sk-ic{color:#8a6d3f!important;width:36px;height:36px;border-radius:10px;font-size:16px}
 .sk #adminHomeMenu>*>span:nth-child(2),.sk #staffHomeMenu>*>span:nth-child(2){font-size:14px!important;color:var(--ink)!important}
-.sk #adminHomeMenu>*>span:nth-child(3),.sk #staffHomeMenu>*>span:nth-child(3){font-family:var(--mono);font-size:11px!important;letter-spacing:.3px}
+.sk #adminHomeMenu>*>span:nth-child(3),.sk #staffHomeMenu>*>span:nth-child(3){font-family:var(--mono);font-size:11px!important;letter-spacing:0}
 body.sk #adminHomeBar,body.sk #staffHomeBar{background:rgba(244,241,236,.95)!important;border-bottom:1px solid var(--rule)}
-body.sk #adminHomeBar>div>button,body.sk #staffHomeBar>button{background:var(--cream)!important;color:var(--ink)!important;border:1px solid var(--rule-light)!important;border-radius:999px!important;font-weight:600!important}
-body.sk #adminHomeBarTitle,body.sk #staffHomeBarTitle{font-family:var(--serif);font-weight:400!important;font-size:18px!important;letter-spacing:-.4px}
-body.sk #adminHomeBar #adminMonthPicker{border-radius:999px!important;min-height:36px}
-/* 서브탭: 알약 세그먼트 */
-body.sk [data-home-part="tabs"]{background:var(--cream)!important;border:0!important;border-radius:999px!important;padding:4px!important;box-shadow:none!important}
-body.sk [data-home-part="tabs"]>*{border:0!important;border-radius:999px!important;color:#5c574f!important;font-weight:500!important}
+body.sk #adminHomeBar>div>button,body.sk #staffHomeBar>button{background:var(--cream)!important;color:var(--ink)!important;border:1px solid var(--rule-light)!important;border-radius:10px!important;font-weight:600!important}
+body.sk #adminHomeBarTitle,body.sk #staffHomeBarTitle{font-family:var(--serif);font-weight:400!important;font-size:18px!important;letter-spacing:-.01em}
+body.sk #adminHomeBar #adminMonthPicker{border-radius:10px!important;min-height:36px}
+/* 서브탭: 세그먼트(바깥 12 − 안쪽 여백 4 = 8) */
+body.sk [data-home-part="tabs"]{background:var(--cream)!important;border:0!important;border-radius:12px!important;padding:4px!important;box-shadow:none!important}
+body.sk [data-home-part="tabs"]>*{border:0!important;border-radius:8px!important;color:#5c574f!important;font-weight:500!important}
 body.sk [data-home-part="tabs"]>button.font-bold{background:var(--espresso)!important;color:var(--on-dark)!important}
 
 /* ── 알바생 오늘 카드 + 출근·퇴근 ── */
-.solo-today{position:relative;margin-top:52px!important;background:var(--espresso);color:var(--on-dark);border-radius:24px;padding:22px 20px}
+.solo-today{position:relative;margin-top:52px!important;background:var(--espresso);color:var(--on-dark);border-radius:16px;padding:20px}
 .solo-today-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
-.solo-today-hi{font-family:var(--serif)!important;font-weight:300!important;font-size:22px;letter-spacing:-.6px!important;color:var(--on-dark)!important;line-height:1.3}
+.solo-today-hi{font-family:var(--serif)!important;font-weight:300!important;font-size:22px;letter-spacing:-.02em!important;color:var(--on-dark)!important;line-height:1.3}
 .solo-today-status{margin-top:10px;font-size:15px;font-weight:500;display:flex;align-items:center;gap:8px}
 .solo-today-status::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--apricot);flex-shrink:0}
 .solo-today-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
-.solo-today-grid>div{min-width:0;background:var(--well);border:1px solid var(--rule-dark);border-radius:16px;padding:14px 12px}
+.solo-today-grid>div{min-width:0;background:var(--well);border:1px solid var(--rule-dark);border-radius:8px;padding:12px}
 .solo-punch{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-body.sk .solo-punch button{min-height:60px;border-radius:999px!important;font-size:17px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:transform .12s ease,background-color .18s ease!important}
-body.sk .solo-punch button:active{transform:translateY(1px)}
+body.sk .solo-punch button{min-height:60px;border-radius:999px!important;font-size:17px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:transform .16s cubic-bezier(.22,1,.36,1),background-color .16s cubic-bezier(.22,1,.36,1)!important}
+body.sk .solo-punch button:active{transform:scale(.98)}
+body.sk .solo-punch button i{font-size:16px;opacity:.72}
 .solo-btn-primary{background:var(--espresso);color:var(--on-dark)}
 .solo-btn-secondary{background:var(--cream);color:var(--ink);border:1px solid var(--rule-light)}
 #staffDashboard[data-home-view]:not([data-home-view="home"]) #soloStaffToday,#staffDashboard[data-home-view]:not([data-home-view="home"]) #soloStaffPunch{display:none!important}
-#soloPunchNotice{margin-top:10px;background:var(--butter);border-radius:14px;padding:10px 12px;font-size:13px;color:var(--ink)}
+#soloPunchNotice{margin-top:8px;background:var(--butter);border-radius:10px;padding:12px;font-size:13px;color:var(--ink)}
 /* 계약서 알림: 크림 + 황동, 서명이 필요할 때만 붉은 점 */
 body.sk #staffContractAlert{background:var(--card)!important;border:1px solid var(--rule)!important;border-left:3px solid var(--brass)!important;border-radius:var(--r-card)!important;box-shadow:none!important}
 body.sk #staffContractAlert h4{color:var(--ink)!important;font-size:14px}
@@ -7216,13 +7216,13 @@ body.sk #staffContractAlert:has(#staffContractBtn.bg-red-500) h4::after{content:
 .sk .border-amber-200\/70:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)),.sk .border-amber-400\/40:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)),.sk .border-amber-500\/30:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)),.sk .border-amber-500\/40:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){border-color:rgba(184,154,106,.45)!important}
 .sk .bg-gradient-to-r.from-amber-500:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){background-image:none!important;background-color:#1e1c18!important;color:#f4f1ec!important}
 @media (max-width:640px){
-  .solo-today{padding:20px 14px 16px}
-  .solo-today-grid>div{padding:12px 9px}
+  .solo-today{padding:20px 16px 16px}
+  .solo-today-grid>div{padding:12px 8px}
   .solo-wordmark{font-size:19px!important}
   .sk button.w-full[class*="py-3"]:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){min-height:48px}
 }
 @media (min-width:900px){
-  .solo-today{padding:28px 30px 22px}
+  .solo-today{padding:28px 32px 24px}
   .solo-today-grid>div{padding:20px}
 }
 @media (prefers-reduced-motion:reduce){.sk *,.sk *::before,.sk *::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
@@ -7257,11 +7257,11 @@ body.sk #staffContractAlert:has(#staffContractBtn.bg-red-500) h4::after{content:
         <button type="button" data-view="law">노동법 · 계산 기준</button>
         <hr>
         <button type="button" data-fn="openUserManualModal">사용설명서</button>
-        <button type="button" data-fn="openInstallAppModal">📲 홈 화면 추가</button>
-        <button type="button" data-act="credit">✦ 크레딧<small id="v50CreditBal"></small></button>
-        <a href="https://craftburgers1.github.io/BUSINESS/" target="_blank" rel="noopener noreferrer">📒 가계부 ↗</a>
+        <button type="button" data-fn="openInstallAppModal">홈 화면 추가</button>
+        <button type="button" data-act="credit">크레딧<small id="v50CreditBal"></small></button>
+        <a href="https://craftburgers1.github.io/BUSINESS/" target="_blank" rel="noopener noreferrer">가계부 ↗</a>
         <button type="button" data-fn="logout">로그아웃</button>
-        <p class="v50-ver">근태관리 <span id="v50VerText">v52.1</span></p>
+        <p class="v50-ver">근태관리 <span id="v50VerText">v53</span></p>
     </nav>
 </div>
 
@@ -7280,10 +7280,10 @@ body.sk #staffContractAlert:has(#staffContractBtn.bg-red-500) h4::after{content:
 </div>
 
 <style id="solo-theme-v50">
-/* ===== V50: 유리 테마(BUSINESS/3d.html .glass 레시피) + 새 화면. 팔레트는 위 solo-design-v48 :root 그대로 ===== */
-.glass{background:rgba(255,250,243,.8);-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3);border:1px solid rgba(255,255,255,.7);box-shadow:0 6px 24px rgba(110,70,40,.12)}
+/* ===== V50 새 화면. 팔레트는 위 solo-design-v48 :root 그대로 · V53: .glass는 이름만 두고 종이 카드(헤어라인)로 ===== */
+.glass{background:var(--card);border:1px solid var(--rule);box-shadow:0 1px 2px rgba(30,28,24,.04)}
 @media screen {
-body[data-v50]{background:radial-gradient(120% 80% at 20% 0%,#fbf8f3,transparent 70%),radial-gradient(70% 60% at 100% 30%,rgba(231,161,122,.08),transparent 70%),radial-gradient(80% 60% at 0% 100%,rgba(147,169,139,.07),transparent 70%),var(--paper)!important;background-attachment:fixed!important}
+body[data-v50]{background:var(--paper)!important}
 /* 화면 상태: boot(로그인 확인 중) · intro · login · admin · staff */
 body[data-v50="boot"] nav,body[data-v50="boot"] #loginSection,body[data-v50="intro"] nav,body[data-v50="intro"] #loginSection{display:none!important}
 body:not([data-v50="intro"]) #v50Intro{display:none}
@@ -7293,32 +7293,32 @@ body[data-v50="admin"] #v50Gear{display:inline-flex}
 body[data-v50="admin"] nav .max-w-6xl{min-height:56px}
 
 /* ── 진입 ── */
-.v50-intro{position:fixed;inset:0;z-index:45;background:radial-gradient(120% 80% at 20% 0%,#fbf8f3,transparent 70%),radial-gradient(70% 60% at 100% 30%,rgba(231,161,122,.08),transparent 70%),radial-gradient(80% 60% at 0% 100%,rgba(147,169,139,.07),transparent 70%),var(--paper);display:flex;align-items:center;justify-content:center;padding:32px 22px calc(32px + env(safe-area-inset-bottom));overflow-y:auto}
+.v50-intro{position:fixed;inset:0;z-index:45;background:var(--paper);display:flex;align-items:center;justify-content:center;padding:32px 20px calc(32px + env(safe-area-inset-bottom));overflow-y:auto}
 .v50-intro-in{width:100%;max-width:640px;text-align:center}
-.v50-mark{font-family:var(--serif);font-weight:300;font-size:30px;color:var(--brass);letter-spacing:-.5px;display:inline-flex;align-items:baseline;gap:10px}
-.v50-mark small{font-family:var(--sans);font-weight:500;font-size:13px;letter-spacing:.08em;color:var(--muted)}
-.v50-phrase{margin:26px auto 0;max-width:640px;font-family:var(--serif);font-weight:300;font-size:clamp(23px,6.6vw,27px);line-height:1.5;letter-spacing:-.6px;color:var(--ink);word-break:keep-all}
-.v50-chunk{display:inline-block;opacity:0;transform:translateY(10px);transition:opacity .58s ease,transform .58s cubic-bezier(.22,1,.36,1);transition-delay:calc(var(--i) * 95ms)}
+.v50-mark{font-family:var(--serif);font-weight:300;font-size:30px;color:var(--brass);letter-spacing:-.02em;display:inline-flex;align-items:baseline;gap:10px}
+.v50-mark small{font-family:var(--sans);font-weight:500;font-size:13px;letter-spacing:0;color:var(--muted)}
+.v50-phrase{margin:24px auto 0;max-width:640px;font-family:var(--serif);font-weight:300;font-size:clamp(23px,6.6vw,27px);line-height:1.5;letter-spacing:-.02em;color:var(--ink);word-break:keep-all;text-wrap:balance}
+.v50-chunk{display:inline-block;opacity:0;transform:translateY(8px);transition:opacity .45s cubic-bezier(.22,1,.36,1),transform .45s cubic-bezier(.22,1,.36,1);transition-delay:calc(var(--i) * 50ms)}
 .v50-br{display:none}
-.v50-enter{display:flex;flex-direction:column;align-items:center;gap:12px;margin-top:34px}
-.v50-enter .v50-btn{width:100%;max-width:360px;opacity:0;transform:translateY(10px) scale(.985);transition:opacity .5s ease,transform .5s cubic-bezier(.22,1,.36,1)!important;transition-delay:calc(1.1s + var(--i) * 120ms)!important}
+.v50-enter{display:flex;flex-direction:column;align-items:center;gap:12px;margin-top:32px}
+.v50-enter .v50-btn{width:100%;max-width:360px;opacity:0;transform:translateY(8px);transition:opacity .45s cubic-bezier(.22,1,.36,1),transform .45s cubic-bezier(.22,1,.36,1)!important;transition-delay:calc(.6s + var(--i) * 50ms)!important}
 .v50-enter .v50-btn:first-child{--i:0}
 .v50-intro.is-in .v50-chunk,.v50-intro.is-in .v50-enter .v50-btn{opacity:1;transform:none}
 .v50-intro.is-instant *{transition:none!important;transition-delay:0s!important}
-.v50-enter,.v50-intro-links{transition:opacity .4s ease}
+.v50-enter,.v50-intro-links{transition:opacity .4s cubic-bezier(.22,1,.36,1)}
 .v50-enter .v50-btn:disabled{cursor:progress}
 body .v50-enter .v50-btn-primary:disabled{background:#4a463f!important;color:#d9d4cb!important}
 .v50-start-msg{min-height:1.2em;font-size:13px;color:var(--muted)}
-.v50-intro-in{transition:opacity .35s ease,transform .35s cubic-bezier(.22,1,.36,1)}
-.v50-intro{transition:opacity .35s ease}
+.v50-intro-in{transition:opacity .35s cubic-bezier(.22,1,.36,1),transform .35s cubic-bezier(.22,1,.36,1)}
+.v50-intro{transition:opacity .35s cubic-bezier(.22,1,.36,1)}
 .v50-intro.is-out{opacity:0;pointer-events:none}
 .v50-intro.is-out .v50-intro-in{transform:translateY(-10px)}
-.v50-intro-links{margin-top:22px;display:flex;justify-content:center;gap:10px;font-size:13px;color:var(--muted)}
+.v50-intro-links{margin-top:24px;display:flex;flex-wrap:wrap;justify-content:center;gap:8px;font-size:13px;color:var(--muted)}
 .v50-intro-links button{color:var(--muted);text-decoration:underline;text-underline-offset:3px;background:none!important;border:0!important;min-height:auto!important;padding:4px}
 .v50-btn{display:inline-flex;align-items:center;justify-content:space-between;gap:16px;min-height:52px;padding:12px 24px;border-radius:999px!important;font-size:16px;font-weight:600;font-family:var(--sans);text-align:left}
-.v50-btn svg{width:11px;height:11px;flex-shrink:0;transition:transform .18s cubic-bezier(.22,1,.36,1)}
-.v50-btn:hover svg,.v50-btn:focus-visible svg{transform:translateX(4px)}
-.v50-btn:active{transform:translateY(1px)!important}
+.v50-btn svg{width:12px;height:12px;flex-shrink:0}
+.v50-btn:active{transform:scale(.98)!important}
+body .v50-btn-primary:not(:disabled):hover{background:var(--well)!important}
 body .v50-btn-primary{background:var(--espresso)!important;color:var(--on-dark)!important;border:0!important}
 body .v50-btn-secondary{background:var(--cream)!important;color:var(--ink)!important;border:0!important}
 @media (min-width:768px){
@@ -7330,34 +7330,35 @@ body .v50-btn-secondary{background:var(--cream)!important;color:var(--ink)!impor
 
 /* ── 알바 입장(로그인) ── */
 .v50-back{font-size:13px;color:var(--muted)!important;background:none!important;border:0!important;padding:4px 0!important;min-height:auto!important;margin-bottom:10px}
-.v50-login-title{font-family:var(--serif);font-weight:300!important;font-size:26px;letter-spacing:-.6px!important;color:var(--ink)}
-.v50-login-sub{font-size:13px;color:var(--muted);margin-top:6px}
+.v50-login-title{font-family:var(--serif);font-weight:300!important;font-size:26px;letter-spacing:-.02em!important;text-wrap:balance;color:var(--ink)}
+.v50-login-sub{font-size:13px;color:var(--muted);margin-top:8px;text-wrap:balance}
 body.sk #loginSection{max-width:420px}
 
 /* ── 설정 버튼·서랍 ── */
-body .v50-gear{width:42px;height:42px;align-items:center;justify-content:center;border-radius:999px!important;font-size:18px;background:rgba(255,250,243,.8)!important;border:1px solid var(--rule-light)!important}
+body .v50-gear,body.sk nav.bg-slate-900 button.v50-gear{width:40px;height:40px;align-items:center;justify-content:center;border-radius:10px!important;font-size:16px;color:#5c574f!important;background:var(--card)!important;border:1px solid var(--rule)!important}
+body .v50-gear:hover,body.sk nav.bg-slate-900 button.v50-gear:hover{background:var(--cream)!important}
 .v50-drawer{position:fixed;inset:0;z-index:55;background:rgba(30,28,24,.32);display:flex;justify-content:flex-end}
 .v50-drawer[hidden]{display:none}
-.v50-sheet{width:min(340px,88vw);height:100%;overflow-y:auto;padding:18px 14px calc(18px + env(safe-area-inset-bottom));border-radius:24px 0 0 24px;background:rgba(255,250,243,.92)!important;animation:v50Slide .32s cubic-bezier(.22,1,.36,1)}
-@keyframes v50Slide{from{transform:translateX(24px);opacity:0}}
-.v50-sheet-head{display:flex;align-items:center;justify-content:space-between;padding:4px 6px 12px}
+.v50-sheet{width:min(340px,88vw);height:100%;overflow-y:auto;padding:16px 12px calc(16px + env(safe-area-inset-bottom));border-radius:20px 0 0 20px;background:var(--card)!important;border-width:0 0 0 1px!important;animation:v50Slide .32s cubic-bezier(.22,1,.36,1)}
+@keyframes v50Slide{from{transform:translateX(12px);opacity:0}}
+.v50-sheet-head{display:flex;align-items:center;justify-content:space-between;padding:4px 8px 12px}
 .v50-sheet-head b{font-family:var(--serif);font-weight:400;font-size:19px}
 .v50-sheet-head button{font-size:13px;color:var(--muted)!important;background:none!important;border:0!important;min-height:auto!important}
-.v50-sheet>button:not(.v50-sheet-head button),.v50-sheet>a{display:flex;flex-direction:column;align-items:flex-start;width:100%;text-align:left;padding:14px 12px;border-radius:16px!important;font-size:15px;color:var(--ink);background:transparent!important;border:0!important}
+.v50-sheet>button:not(.v50-sheet-head button),.v50-sheet>a{display:flex;flex-direction:column;align-items:flex-start;width:100%;min-height:48px;justify-content:center;text-align:left;padding:12px;border-radius:8px!important;font-size:15px;color:var(--ink);background:transparent!important;border:0!important}
 .v50-sheet>button:hover,.v50-sheet>a:hover{background:var(--cream)!important}
 .v50-sheet small{font-size:12px;color:var(--muted);margin-top:2px}
-.v50-sheet hr{border:0;border-top:1px solid var(--rule);margin:8px 10px}
+.v50-sheet hr{border:0;border-top:1px solid var(--rule);margin:8px 12px}
 
 /* ── 사장님 홈: 두 개뿐 ── */
 #v50AdminHome{display:none}
 body #adminDashboard[data-home-view="home"]>:not(#v50AdminHome){display:none!important}
 body #adminDashboard[data-home-view="home"]>#v50AdminHome{display:flex}
-.v50-home{flex-direction:column;gap:14px;max-width:420px;margin:0 auto;min-height:calc(100dvh - 160px);justify-content:center}
-body .v50-bigcard{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:104px;padding:20px 22px;border-radius:22px!important;text-align:left;transition:transform .16s ease!important}
-.v50-bigcard:hover{transform:translateY(-2px)}
-.v50-bigcard b{display:block;font-family:var(--serif);font-weight:400;font-size:22px;letter-spacing:-.5px;color:var(--ink)}
+.v50-home{flex-direction:column;gap:12px;max-width:420px;margin:0 auto;min-height:calc(100dvh - 160px);justify-content:center}
+body .v50-bigcard{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:104px;padding:20px 24px;border-radius:16px!important;text-align:left;transition:background-color .16s cubic-bezier(.22,1,.36,1),border-color .16s cubic-bezier(.22,1,.36,1),transform .16s cubic-bezier(.22,1,.36,1)!important}
+body .v50-bigcard:hover{background:#faf7f2;border-color:var(--rule-light)}
+.v50-bigcard b{display:block;font-family:var(--serif);font-weight:400;font-size:22px;letter-spacing:-.02em;color:var(--ink)}
 .v50-bigcard small{display:block;font-size:13px;color:var(--muted);margin-top:4px}
-.v50-bigcard i{font-style:normal;font-size:26px;color:var(--brass)}
+.v50-bigcard i{font-style:normal;font-size:24px;color:var(--brass)}
 
 /* ── 알바보기: 검색 + 큰 이름 ── */
 #v50Roster,#v50StaffHead{display:none}
@@ -7365,48 +7366,49 @@ body #adminDashboard[data-home-view="roster"] #adminStatusTabContent>:not(#v50Ro
 body #adminDashboard[data-home-view="staff"] #adminStatusTabContent>:not(#v50StaffHead):not([data-home-part="detail"]){display:none!important}
 body #adminDashboard[data-home-view="roster"] #v50Roster,body #adminDashboard[data-home-view="staff"] #v50StaffHead{display:block}
 .v50-roster{max-width:560px;margin:0 auto;min-height:calc(100dvh - 280px)}
-body.sk #v50Roster input.v50-search{width:100%;min-height:54px!important;border-radius:999px!important;padding:0 22px!important;font-size:16px!important;background:rgba(255,250,243,.9)!important}
-.v50-list{margin-top:14px;border-radius:22px;overflow:hidden;padding:0}
+body.sk #v50Roster input.v50-search{width:100%;min-height:52px!important;border-radius:12px!important;padding:0 16px!important;font-size:16px!important;background:var(--card)!important}
+.v50-list{margin-top:12px;border-radius:16px;overflow:hidden;padding:0}
 .v50-list li+li{border-top:1px solid var(--rule)}
-body .v50-list button{display:flex;align-items:center;gap:10px;width:100%;min-height:68px;padding:14px 22px;text-align:left;background:transparent!important;border:0!important;border-radius:0!important}
+body .v50-list button{display:flex;align-items:center;gap:10px;width:100%;min-height:68px;padding:12px 20px;text-align:left;background:transparent!important;border:0!important;border-radius:0!important}
 .v50-list button:hover{background:rgba(234,230,223,.55)!important}
-.v50-list .v50-name{font-family:var(--serif);font-weight:400;font-size:23px;letter-spacing:-.5px;color:var(--ink)}
+.v50-list .v50-name{font-family:var(--serif);font-weight:400;font-size:22px;letter-spacing:-.02em;color:var(--ink)}
 .v50-list mark{background:var(--butter);color:inherit;border-radius:4px}
 .v50-list i{margin-left:auto;font-style:normal;font-size:22px;color:var(--brass)}
-.v50-dot{width:7px;height:7px;border-radius:50%;background:var(--apricot);flex-shrink:0}
-.v50-empty{padding:28px 22px;text-align:center;color:var(--muted);font-size:15px}
-.v50-empty button{margin-top:14px}
+.v50-dot{width:6px;height:6px;border-radius:50%;background:var(--apricot);flex-shrink:0}
+.v50-empty{padding:28px 20px;text-align:center;color:var(--muted);font-size:15px}
+.v50-empty button{margin-top:12px}
 
 /* ── 알바생 한 명: 머리 카드 + 아래 기존 달력·합계·기록 ── */
-.v50-staffhead{border-radius:22px;padding:22px 20px;margin-bottom:14px}
+.v50-staffhead{border-radius:16px;padding:20px;margin-bottom:16px}
 body #adminDashboard[data-home-view="staff"] #adminStatusTabContent{max-width:760px;margin:0 auto}
-.v50-sh-name{font-family:var(--serif);font-weight:300;font-size:30px;letter-spacing:-.8px;color:var(--ink);line-height:1.2}
+.v50-sh-name{font-family:var(--serif);font-weight:300;font-size:30px;letter-spacing:-.02em;color:var(--ink);line-height:1.2}
 .v50-sh-wage{margin-top:6px;font-size:15px;color:#5c574f}
 .v50-sh-wait{display:inline-flex;align-items:center;gap:6px;margin-top:8px;font-size:12px;color:#8a5a3c}
 .v50-codes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
-.v50-codes>div{min-width:0;background:rgba(234,230,223,.6);border-radius:16px;padding:12px}
-.v50-codes span{display:block;font-size:11px;color:var(--muted);letter-spacing:.04em}
+.v50-codes>div{min-width:0;background:rgba(234,230,223,.6);border-radius:10px;padding:12px}
+.v50-codes span{display:block;font-size:11px;color:var(--muted);letter-spacing:0}
 .v50-codes code{display:block;font-family:var(--mono);font-size:13px;color:var(--ink);margin:4px 0 8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-body .v50-codes button,body .v50-sh-acts button,body .v50-month button{min-height:36px;padding:6px 14px;border-radius:999px!important;font-size:13px;font-weight:500;background:var(--paper)!important;border:1px solid var(--rule-light)!important;color:var(--ink)!important}
-.v50-bank{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px;background:rgba(234,230,223,.6);border-radius:16px;padding:12px}
-.v50-bank>span{width:100%;font-size:11px;color:var(--muted);letter-spacing:.04em}
+body .v50-codes button,body .v50-sh-acts button,body .v50-month button{min-height:36px;padding:6px 12px;border-radius:8px!important;font-size:13px;font-weight:500;background:var(--paper)!important;border:1px solid var(--rule-light)!important;color:var(--ink)!important}
+.v50-bank{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px;background:rgba(234,230,223,.6);border-radius:10px;padding:12px}
+.v50-bank>span{width:100%;font-size:11px;color:var(--muted);letter-spacing:0}
 .v50-bank>b{font-family:var(--mono);font-weight:400;font-size:14px;color:var(--ink);margin-right:auto;word-break:break-all}
 .v50-bank>b.is-none{font-family:var(--sans);color:var(--muted)}
-body .v50-bank button{min-height:36px;padding:6px 14px;border-radius:999px!important;font-size:13px;font-weight:500;background:var(--paper)!important;border:1px solid var(--rule-light)!important;color:var(--ink)!important}
+body .v50-bank button{min-height:36px;padding:6px 12px;border-radius:8px!important;font-size:13px;font-weight:500;background:var(--paper)!important;border:1px solid var(--rule-light)!important;color:var(--ink)!important}
 body .v50-bank button.is-main{background:var(--espresso)!important;color:var(--on-dark)!important;border-color:var(--espresso)!important}
 body .v50-bank button.is-link{background:transparent!important;border:0!important;color:var(--muted)!important;text-decoration:underline}
 .v50-bank-form{display:grid;grid-template-columns:minmax(0,110px) minmax(0,1fr);gap:8px;width:100%}
-body.sk .v50-bank-form select,body.sk .v50-bank-form input{min-height:44px!important;border-radius:12px!important;font-size:15px!important}
+body.sk .v50-bank-form select,body.sk .v50-bank-form input{min-height:44px!important;border-radius:10px!important;font-size:15px!important}
 .v50-bank-err{width:100%;font-size:12px;color:var(--danger)}
-.v50-slips{margin-top:8px;background:rgba(234,230,223,.6);border-radius:16px;padding:12px;display:grid;gap:8px}
-.v50-slips>span{font-size:11px;color:var(--muted);letter-spacing:.04em}
-.v50-ver{margin:14px 12px 0;font-size:11px;color:var(--muted);font-family:var(--mono)}
+.v50-slips{margin-top:8px;background:rgba(234,230,223,.6);border-radius:10px;padding:12px;display:grid;gap:8px}
+.v50-slips>span{font-size:11px;color:var(--muted);letter-spacing:0}
+.v50-ver{margin:16px 12px 0;font-size:11px;color:var(--muted);font-family:var(--mono)}
 .v50-bank-err:empty{display:none}
-.v50-sh-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
-@media (max-width:420px){.v50-sh-acts{gap:4px}body .v50-sh-acts button{padding:6px 8px;font-size:12px;letter-spacing:-.4px;white-space:nowrap}}
-@media (max-width:380px){.v50-staffhead{padding:20px 14px}.v50-sh-acts .v50-emoji{display:none}}
+.v50-sh-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.v50-sh-acts .v50-emoji{display:none}
+@media (max-width:420px){.v50-sh-acts{gap:4px}body .v50-sh-acts button{padding:6px 8px;font-size:12px;letter-spacing:0;white-space:nowrap}}
+@media (max-width:380px){.v50-staffhead{padding:20px 16px}}
 body .v50-sh-acts button.is-main{background:var(--espresso)!important;color:var(--on-dark)!important;border-color:var(--espresso)!important}
-.v50-month{display:flex;align-items:center;justify-content:center;gap:16px;margin-top:18px;padding-top:16px;border-top:1px solid var(--rule)}
+.v50-month{display:flex;align-items:center;justify-content:center;gap:16px;margin-top:16px;padding-top:16px;border-top:1px solid var(--rule)}
 .v50-sh-del{margin-top:12px;text-align:right}
 body .v50-sh-del button{font-size:12px;color:var(--muted)!important;background:none!important;border:0!important;padding:4px 0!important;min-height:auto!important;text-decoration:underline;text-underline-offset:3px}
 .v50-month b{font-family:var(--serif);font-weight:400;font-size:19px;min-width:120px;text-align:center}
@@ -7418,39 +7420,39 @@ body #adminDashboard[data-home-view="staff"] [data-home-part="detail"]>#staffDet
 body #adminDashboard[data-home-view="staff"] [data-home-part="detail"]>:nth-child(4){order:3}
 
 /* ── 알바등록 인터뷰 ── */
-.v50-iv{position:fixed;inset:0;z-index:52;display:flex;flex-direction:column;height:100dvh;background:radial-gradient(120% 80% at 20% 0%,#fbf8f3,transparent 70%),var(--paper)}
+.v50-iv{position:fixed;inset:0;z-index:52;display:flex;flex-direction:column;height:100dvh;background:var(--paper)}
 .v50-iv[hidden]{display:none}
 .v50-iv-head{display:flex;align-items:center;gap:12px;padding:12px 14px;padding-top:calc(12px + env(safe-area-inset-top))}
-body .v50-iv-head>button{min-height:40px;min-width:40px;padding:0 10px;border-radius:999px!important;font-size:14px;color:var(--ink)!important;background:transparent!important;border:0!important}
+body .v50-iv-head>button{min-height:40px;min-width:40px;padding:0 12px;border-radius:10px!important;font-size:14px;color:var(--ink)!important;background:transparent!important;border:0!important}
 #v50Back{font-size:24px!important}
 .v50-iv-prog{flex:1;display:grid;grid-template-columns:1fr auto;gap:6px 8px;font-size:12px;color:var(--muted)}
 .v50-iv-prog i{grid-column:1/-1;height:3px;border-radius:3px;background:var(--rule);overflow:hidden}
-.v50-iv-prog b{display:block;height:100%;background:var(--brass);transition:width .35s cubic-bezier(.22,1,.36,1)}
-.v50-iv-body{flex:1;overflow-y:auto;padding:22px 22px 12px;width:100%;max-width:520px;margin:0 auto;transition:opacity .3s ease,transform .3s cubic-bezier(.22,1,.36,1)}
-.v50-iv-body.is-from-r{opacity:0;transform:translateX(16px)}
-.v50-iv-body.is-from-l{opacity:0;transform:translateX(-16px)}
-.v50-q{font-family:var(--serif);font-weight:300;font-size:26px;line-height:1.4;letter-spacing:-.6px;color:var(--ink)}
+.v50-iv-prog b{display:block;height:100%;background:var(--brass)}
+.v50-iv-body{flex:1;overflow-y:auto;padding:24px 20px 12px;width:100%;max-width:520px;margin:0 auto;transition:opacity .3s cubic-bezier(.22,1,.36,1),transform .3s cubic-bezier(.22,1,.36,1)}
+.v50-iv-body.is-from-r{opacity:0;transform:translateX(12px)}
+.v50-iv-body.is-from-l{opacity:0;transform:translateX(-12px)}
+.v50-q{font-family:var(--serif);font-weight:300;font-size:26px;line-height:1.4;letter-spacing:-.02em;color:var(--ink);text-wrap:balance}
 .v50-q small{font-size:15px;color:var(--muted)}
 .v50-lead{margin-top:8px;font-size:14px;color:var(--muted)}
-body.sk .v50-iv input.v50-in,body.sk .v50-iv select.v50-in{width:100%;min-height:58px!important;margin-top:20px;font-size:20px!important;padding:0 18px!important;border-radius:18px!important;background:rgba(255,250,243,.9)!important}
+body.sk .v50-iv input.v50-in,body.sk .v50-iv select.v50-in{width:100%;min-height:56px!important;margin-top:20px;font-size:20px!important;padding:0 16px!important;border-radius:12px!important;background:#fff!important}
 body.sk .v50-iv .v50-grid2 input.v50-in,body.sk .v50-iv .v50-grid2 select.v50-in{margin-top:6px;font-size:17px!important;min-height:52px!important}
-.v50-grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:16px}
+.v50-grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:16px}
 .v50-grid2>div{min-width:0}
 body.sk .v50-iv .v50-grid2 input[type=date].v50-in,body.sk .v50-iv .v50-grid2 input[type=time].v50-in{padding:0 10px!important;font-size:16px!important}
 .v50-grid2 label,.v50-field>label{display:block;font-size:12px;color:var(--muted)!important;font-weight:500}
 .v50-field{margin-top:14px}
 .v50-pills{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
-body .v50-pills button{flex:1;min-width:84px;min-height:54px;border-radius:999px!important;font-size:17px;font-weight:500;background:var(--cream)!important;color:var(--ink)!important;border:1px solid transparent!important}
+body .v50-pills button{flex:1;min-width:84px;min-height:52px;border-radius:12px!important;font-size:17px;font-weight:500;background:var(--cream)!important;color:var(--ink)!important;border:1px solid transparent!important}
 body .v50-pills button[aria-pressed="true"]{background:var(--espresso)!important;color:var(--on-dark)!important}
-body .v50-pills.is-days button{flex:0 0 calc((100% - 48px)/7);min-width:0;padding:0;font-size:16px}
-.v50-hint{margin-top:14px;padding:12px 14px;border-radius:16px;font-size:14px;line-height:1.5;background:rgba(255,250,243,.8);border:1px solid rgba(255,255,255,.7);color:#5c574f}
+body .v50-pills.is-days button{flex:0 0 calc((100% - 48px)/7);min-width:0;padding:0;font-size:16px;border-radius:10px!important}
+.v50-hint{margin-top:16px;padding:12px 16px;border-radius:10px;font-size:14px;line-height:1.6;background:var(--card);border:1px solid var(--rule);color:#5c574f}
 .v50-hint.is-warn{background:#f6e3dc;border-color:#f0d5cb;color:#8a3d2c}
 .v50-hint:empty{display:none}
-.v50-sum{margin-top:16px;padding:16px;border-radius:18px}
+.v50-sum{margin-top:16px;padding:16px;border-radius:12px}
 .v50-sum b{font-family:var(--serif);font-weight:400;font-size:20px}
 .v50-store dt{font-size:12px;color:var(--muted);margin-top:10px}
 .v50-store dd{font-size:16px;color:var(--ink)}
-.v50-iv-foot{display:flex;flex-wrap:wrap;gap:10px;padding:12px 22px calc(14px + env(safe-area-inset-bottom));width:100%;max-width:520px;margin:0 auto}
+.v50-iv-foot{display:flex;flex-wrap:wrap;gap:8px;padding:12px 20px calc(16px + env(safe-area-inset-bottom));width:100%;max-width:520px;margin:0 auto}
 .v50-iv-foot .v50-btn{flex:1;justify-content:center;min-height:56px;font-size:17px}
 .v50-iv-foot .v50-btn[hidden]{display:none}
 .v50-iv-foot .v50-btn:disabled{opacity:.5}
@@ -8286,7 +8288,7 @@ function v50FillContract(f) {
 
 /* ── V50.5: 새 배포 바로 반영 — 홈 화면 앱을 백그라운드에서 다시 열면 예전 화면이 메모리에 남아 있을 수 있음.
    돌아올 때(화면 보임·bfcache 복원) version.json(캐시 안 함)과 비교해서 다르면 새로 연다. 창·입력 중이면 끝날 때까지 기다림 ── */
-const APP_VERSION = 'v52.1';   // version.json 과 같이 올림 · V52: 근태앱 평생이용 Google Play Billing(staff_lifetime_9900) 실제 결제 연결 · v51.1 변경(체험판 가게 정보 격리·알바 삭제 버튼·주소 예시 익명화) 포함
+const APP_VERSION = 'v53';   // version.json 과 같이 올림 · V53: Unslop 디자인 다듬기(겉모습만, 기능 무변경) · V52: 근태앱 평생이용 Google Play Billing(staff_lifetime_9900) 실제 결제 연결 · v51.1 변경(체험판 가게 정보 격리·알바 삭제 버튼·주소 예시 익명화) 포함
 function v50Busy() {
     if (!document.getElementById('v50Drawer').hidden || !document.getElementById('v50Interview').hidden) return true;
     if ([...document.querySelectorAll('[id$="Modal"]')].some(m => !m.classList.contains('hidden'))) return true;
@@ -8320,7 +8322,11 @@ document.getElementById('v50VerText').textContent = APP_VERSION;
 
 <style>
 .v50-sheet>[hidden]{display:none!important}
-.v51-count{margin:-6px 12px 6px;font-size:12px;color:var(--muted)}
+.v51-count{margin:-4px 12px 8px;font-size:12px;color:var(--muted)}
+/* V53: 360px에서 [조회] 버튼이 화면 밖으로 밀리지 않게 */
+#staffStoreBlock input{min-width:0}
+/* V53: v35Skin(JS 주입) 반경 22·20 → 카드 16 · 안쪽 상자 12 */
+@media screen{body.sk div.bg-white.rounded-2xl:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){border-radius:16px!important}body.sk div.bg-white.rounded-xl:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){border-radius:12px!important}body.sk nav #soloWalletChip,body.sk nav #soloWalletConnectBtn{border-radius:6px!important}body.sk .fixed.inset-0>div.bg-white{border-radius:20px}}
 </style>
 <script>
 /* ===== V51: 알바 등록 누적 2회 무료 · 3번째부터 근태앱 9,900원 평생이용 (스위치 기본 OFF) =====
