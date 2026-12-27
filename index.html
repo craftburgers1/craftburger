@@ -585,7 +585,9 @@
                     <!-- V50: 알바보기 — 이름만 -->
                     <div id="v50Roster" class="v50-roster">
                         <input type="search" id="v50RosterSearch" class="v50-search" placeholder="이름 또는 초성(예: ㄱㅁㅈ)으로 찾기" autocomplete="off" oninput="v50RenderRoster()" aria-label="알바생 이름 검색">
+                        <h3 id="v50RosterOut" class="v50-roster-out" hidden>퇴사한 알바</h3>
                         <ul id="v50RosterList" class="v50-list glass"></ul>
+                        <button type="button" id="v50ResignedBtn" class="v50-btn v50-btn-secondary" onclick="v50ToggleResigned()"></button>
                     </div>
                     <!-- V50: 알바생 한 명의 모든 정보 — 머리(급여 기준·코드·계약서) + 아래 기존 달력·합계 -->
                     <div id="v50StaffHead" class="v50-staffhead glass"></div>
@@ -1543,6 +1545,18 @@
     </div>
 
     <!-- STAFF_INVITE_V47: 등록 → 계약서 → 초대문자 원스톱 -->
+    <!-- V53.2: 퇴사 처리 확인 -->
+    <div id="resignStaffModal" class="fixed inset-0 bg-black/50 hidden items-center justify-center p-4 z-[60]" role="dialog" aria-modal="true" aria-labelledby="resignStaffTitle">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-5 sm:p-6 shadow-2xl space-y-4">
+            <h3 id="resignStaffTitle" class="text-base sm:text-lg font-bold text-gray-900"></h3>
+            <label class="block text-xs font-semibold text-gray-600">퇴사일 (이날까지 근무)<input type="date" id="resignStaffDate" class="mt-1 w-full min-w-0 border rounded-lg p-2.5 text-sm"></label>
+            <p class="text-xs text-gray-600 leading-relaxed">근태기록·근로계약서·급여명세서 등 모든 기록은 삭제하지 않고 그대로 보관돼요. 알바보기 목록에서 빠지고, 더 이상 로그인·출퇴근할 수 없어요.</p>
+            <div class="flex justify-end gap-2">
+                <button type="button" onclick="closeResignModal()" class="v50-btn v50-btn-secondary">취소</button>
+                <button type="button" id="resignStaffOk" onclick="resignStaff()" class="v50-btn v50-btn-primary">퇴사 처리</button>
+            </div>
+        </div>
+    </div>
     <div id="contractPromptModal" class="fixed inset-0 bg-black/50 hidden items-center justify-center p-4 z-[60]">
         <div class="bg-white rounded-2xl max-w-sm w-full p-5 sm:p-6 shadow-2xl space-y-4">
             <h3 class="text-base sm:text-lg font-bold text-gray-900">근로계약서를 작성하시겠어요?</h3>
@@ -1999,11 +2013,17 @@
 
                     if (!ownerUid) ownerUid = localStorage.getItem('connected_store_code');
                     if (!ownerUid) throw new Error('먼저 매장 연결 코드를 입력해 주세요.');
+                    // 퇴사자는 staffs 읽기가 규칙에서 막힐 수 있어 staffAuth(본인 문서)를 먼저 봄. 못 읽으면 예전처럼 아래에서 처리
+                    let mappingError = null;
+                    const mapping = await db.collection('users').doc(ownerUid).collection('staffAuth').doc(user.uid).get()
+                        .catch(e => { mappingError = e; return null; });
+                    if (mapping && mapping.exists && mapping.data().active === false) return staffResignedOut();
                     const snap = await db.collection('users').doc(ownerUid).collection('staffs')
                         .where('authUid', '==', user.uid).limit(1).get();
                     if (snap.empty) throw new Error('이 매장에 등록된 직원 계정이 아닙니다. 사장님께 계정 상태를 확인해 주세요.');
                     const doc = snap.docs[0];
                     const staff = { id: doc.id, ...doc.data() };
+                    if (isResigned(staff)) return staffResignedOut();
                     const expected = staffLinkExpected();
                     if (expected && String(staff.loginCode) !== expected) {   // 링크의 직원과 로그인된 직원이 다르면 즉시 종료
                         await auth.signOut();
@@ -2011,7 +2031,7 @@
                         return;
                     }
                     staffLinkSetExpected(''); staffLinkForgetResume();
-                    const mapping = await db.collection('users').doc(ownerUid).collection('staffAuth').doc(user.uid).get();
+                    if (mappingError) throw mappingError;
                     if (!mapping.exists || mapping.data().active !== true || mapping.data().staffId !== staff.id) {
                         throw new Error('직원 계정 권한이 비활성화되었습니다. 사장님께 문의해 주세요.');
                     }
@@ -2021,13 +2041,26 @@
                 } catch (error) {
                     console.error('인증/권한 확인 실패:', error);
                     alert(error && error.code === 'permission-denied'
-                        ? '이 직원 로그인 코드는 지금 이 매장에 등록되어 있지 않습니다.\n코드가 새로 발급됐거나 직원이 삭제됐을 수 있으니 사장님께 현재 코드를 확인해 주세요.'
+                        ? '이 직원 로그인 코드는 지금 이 매장에 등록되어 있지 않습니다.\n퇴사 처리됐거나 코드가 새로 발급됐거나 직원이 삭제됐을 수 있으니 사장님께 현재 코드를 확인해 주세요.'
                         : (error.message || '로그인 권한을 확인하지 못했습니다.'));
                     await auth.signOut();
                     if (staffLinkExpected()) { staffLinkShowLogin('직원 코드를 확인해 주세요. 삭제·퇴사 처리된 코드일 수 있어요.'); document.getElementById('staffStoreUnlockBtn').classList.remove('hidden'); } else showLoginOnly();
                 }
             }));
         });
+
+        // V53.2 퇴사: staffs.status 'resigned' + resignedAt(그날까지 근무). 기록·계정은 지우지 않고 staffAuth.active 만 false
+        const RESIGNED_MSG = '퇴사 처리된 직원이에요. 사장님께 문의해 주세요.';
+        function isResigned(s) { return !!s && (s.status === 'resigned' || !!s.resignedAt); }
+        async function staffResignedOut() {   // 퇴사한 알바: 바로 로그아웃하고 로그인 화면에 퇴사 안내
+            stopRealtimeListeners();
+            currentUser = null;
+            staffLinkSetExpected('');
+            document.querySelectorAll('[id$="Modal"]').forEach(m => { m.classList.add('hidden'); m.classList.remove('flex'); });
+            document.getElementById('staffPassword').value = '';
+            try { await auth.signOut(); } catch (e) { console.warn(e); }
+            staffLinkShowLogin(RESIGNED_MSG);
+        }
 
         function showLoginOnly() {
             document.getElementById('loginSection').classList.remove('hidden');
@@ -2171,11 +2204,16 @@
                     const doc = snapshot.docs[0];
                     const data = doc.data();
                     if (doc.id !== currentUser.id) { auth.signOut(); return; }
+                    if (isResigned(data)) { staffResignedOut(); return; }
                     staffList = [{ id: doc.id, ...data }];
                     currentUser.name = data.name;
                     currentUser.wage = Number(data.wage || 0);
                     renderStaffDashboard();
                 }, handleFirestoreError));
+                // 쓰는 중에 퇴사 처리되면 바로 로그아웃(staffs 를 더 못 읽게 돼도 이 문서로 알 수 있음)
+                realtimeUnsubscribers.push(getDBRef('staffAuth').doc(currentUser.uid).onSnapshot(doc => {
+                    if (doc.exists && doc.data().active === false) staffResignedOut();
+                }, error => console.warn('직원 권한 확인 실패:', error && error.code)));
                 startAttendanceListeners(attendanceRef, false);
                 realtimeUnsubscribers.push(contractsRef.where('staffId', '==', currentUser.id).onSnapshot(snapshot => {
                     contractList = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
@@ -2223,7 +2261,12 @@
         function handleFirestoreError(error) {
             console.error('Firestore 접근 오류:', error);
             if (error && (error.code === 'permission-denied' || error.code === 'unauthenticated')) {
-                alert('데이터 접근 권한이 없습니다. 로그인 상태와 Firestore 보안 규칙을 확인해 주세요.');
+                const warn = () => alert('데이터 접근 권한이 없습니다. 로그인 상태와 Firestore 보안 규칙을 확인해 주세요.');
+                if (!currentUser || currentUser.role !== 'staff') return warn();
+                // 알바: 퇴사 처리로 막힌 것이면 권한 오류 대신 퇴사 안내
+                getDBRef('staffAuth').doc(currentUser.uid).get()
+                    .then(doc => doc.exists && doc.data().active === false ? staffResignedOut() : warn())
+                    .catch(() => { if (currentUser) warn(); });
             }
         }
 
@@ -2354,8 +2397,9 @@
             staffList.forEach(staff => {
                 const opt1 = document.createElement('option');
                 opt1.value = staff.id;
-                opt1.textContent = staff.name;
+                opt1.textContent = staff.name + (isResigned(staff) ? ' (퇴사)' : '');
                 select1.appendChild(opt1);
+                if (isResigned(staff)) return;   // 대리입력 칸은 재직자만(퇴사자 근무 수정은 상세 화면 달력에서)
 
                 const opt2 = document.createElement('option');
                 opt2.value = staff.id;
@@ -2451,6 +2495,7 @@
                 ownerUid = typedStore;
                 try { localStorage.setItem('connected_store_code', typedStore); } catch (_) {}
             }
+            document.getElementById('staffLinkNotice').classList.add('hidden');   // 앞사람에게 보인 안내(퇴사 등)가 남지 않게
             if (!ownerUid) return alert('먼저 매장 연결 코드를 입력해 주세요.');
             if (!/^\d{8}$/.test(loginCode)) return alert('직원 로그인 코드 8자리를 입력해 주세요.');
             if (!inputPw) return alert('비밀번호를 입력해 주세요.');
@@ -2966,7 +3011,7 @@
             if (staffSelect) {
                 const previous = staffSelect.value;
                 staffSelect.innerHTML = '<option value="">직원 선택</option>';
-                staffList.forEach(staff => { const opt = document.createElement('option'); opt.value = staff.id; opt.textContent = staff.name || '이름 미등록'; staffSelect.appendChild(opt); });
+                staffList.forEach(staff => { const opt = document.createElement('option'); opt.value = staff.id; opt.textContent = (staff.name || '이름 미등록') + (isResigned(staff) ? ' (퇴사)' : ''); staffSelect.appendChild(opt); });
                 if (staffList.some(x => x.id === previous)) staffSelect.value = previous;
                 renderLeaveAccrualSuggestion(staffList.find(x=>x.id===staffSelect.value) || null);
             }
@@ -2980,7 +3025,7 @@
                     const expired = legalB.expired + companyB.expired;
                     const hourly = getLeaveOrdinaryHourly(staff);
                     const tr = document.createElement('tr'); tr.className = 'border-t';
-                    [staff.name || '-', `${legal}시간`, `${company}시간`, `${expired}시간`, `${Math.round(hourly).toLocaleString()}원`, `${Math.round((legal+company+expired)*hourly).toLocaleString()}원`].forEach((v,i)=>{ const td=document.createElement('td'); td.className=`p-2 ${i===0?'text-left':'text-right'} ${i===5?'font-bold':''}`; td.textContent=v; tr.appendChild(td); });
+                    [(staff.name || '-') + (isResigned(staff) ? ' (퇴사)' : ''), `${legal}시간`, `${company}시간`, `${expired}시간`, `${Math.round(hourly).toLocaleString()}원`, `${Math.round((legal+company+expired)*hourly).toLocaleString()}원`].forEach((v,i)=>{ const td=document.createElement('td'); td.className=`p-2 ${i===0?'text-left':'text-right'} ${i===5?'font-bold':''}`; td.textContent=v; tr.appendChild(td); });
                     balanceBody.appendChild(tr);
                 });
             }
@@ -3438,9 +3483,10 @@
         function renderStaffingSnapshot() {
             const now = new Date();
             const dateKey = getKstDateKey(now);
-            const activeCount = staffList.filter(staff => contractIsActiveToday(getLatestStaffContract(staff.id, true), now)).length;
+            const activeCount = staffList.filter(staff => !isResigned(staff) && contractIsActiveToday(getLatestStaffContract(staff.id, true), now)).length;
             const todayDay = WEEKDAY_KO[getKstParts(now).weekday];
             const scheduledStaff = staffList.filter(staff => {
+                if (isResigned(staff)) return false;
                 const terms = getStaffEffectiveTerms(staff);
                 const c = terms.contract;
                 const active = !c || contractIsActiveToday(c, now);
@@ -3505,6 +3551,7 @@
             staffList.forEach(staff => {
                 const effectiveTerms = getStaffEffectiveTerms(staff);
                 const monthRecords = attendanceList.filter(r => r.staffId === staff.id && r.startTime.startsWith(selectedMonth));
+                if (isResigned(staff) && !monthRecords.length) return;   // 퇴사자는 그 달에 일한 기록이 있을 때만(월 급여 합계는 맞아야 함)
                 
                 let staffMinutes = 0;
                 let staffBasePay = 0;
@@ -3535,10 +3582,10 @@
                 const tr = document.createElement('tr');
                 tr.className = "hover:bg-gray-50";
                 tr.innerHTML = `
-                    <td class="p-2.5 font-bold">${staff.name}
+                    <td class="p-2.5 font-bold">${staff.name}${isResigned(staff) ? ' (퇴사)' : ''}
                         <div class="mt-1 flex flex-wrap items-center gap-1.5">
                             <span class="text-[10px] font-normal text-gray-500">로그인 코드: <strong class="font-mono text-slate-800">${staff.loginCode || '미발급'}</strong></span>
-                            ${staff.loginCode ? `<button type="button" onclick="copyStaffLoginCode('${staff.id}')" class="text-[10px] font-bold bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded px-2 py-0.5">코드 복사</button><button type="button" onclick="openStaffInviteModal('${staff.id}')" class="text-[10px] font-bold bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 rounded px-2 py-0.5">📲 초대문자 보내기</button>` : ''}
+                            ${staff.loginCode && !isResigned(staff) ? `<button type="button" onclick="copyStaffLoginCode('${staff.id}')" class="text-[10px] font-bold bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded px-2 py-0.5">코드 복사</button><button type="button" onclick="openStaffInviteModal('${staff.id}')" class="text-[10px] font-bold bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 rounded px-2 py-0.5">📲 초대문자 보내기</button>` : ''}
                         </div>
                     </td>
                     <td class="p-2.5 font-semibold">
@@ -3554,7 +3601,7 @@
                         <button onclick="selectAdminStaffForSettlement('${staff.id}')" class="bg-slate-800 hover:bg-slate-700 text-white text-[11px] px-2 py-1 rounded font-bold">기간 정산 / 급여명세서</button>
                     </td>
                     <td class="p-2.5 text-center">
-                        <button onclick="resetStaffPassword('${staff.id}')" class="text-[11px] bg-gray-100 hover:bg-gray-200 px-2 py-0.5 rounded text-gray-600">초기화</button>
+                        ${isResigned(staff) ? '-' : `<button onclick="resetStaffPassword('${staff.id}')" class="text-[11px] bg-gray-100 hover:bg-gray-200 px-2 py-0.5 rounded text-gray-600">초기화</button>`}
                     </td>
                     <td class="p-2.5 text-center">
                         <button onclick="deleteStaff('${staff.id}')" class="text-gray-400 hover:text-red-500"><i class="fa-solid fa-trash-can"></i></button>
@@ -3879,6 +3926,7 @@
                 for (let day = 1; day <= daysInMonth; day++) {
                     const dateKey = `${selectedMonth}-${String(day).padStart(2, '0')}`;
                     if (dateKey > todayKey) continue;
+                    if (staff.resignedAt && dateKey > staff.resignedAt) continue;   // 퇴사일 뒤로는 만들지 않음
                     if (existingDates.has(dateKey)) continue;
 
                     const date = new Date(year, month - 1, day);
@@ -5012,6 +5060,7 @@
             if (!currentUser || currentUser.role !== 'admin') return alert('관리자만 실행할 수 있습니다.');
             const staff = staffList.find(s => s.id === staffId);
             if (!staff) return;
+            if (isResigned(staff)) return alert('퇴사 처리된 직원이에요. 먼저 복직 처리해 주세요.');   // 새 로그인 권한이 생기지 않게
             const newPassword = prompt(`${staff.name} 직원의 새 임시 비밀번호를 입력하세요. (8자 이상)`);
             if (newPassword === null) return;
             if (newPassword.length < 8) return alert('비밀번호는 8자 이상이어야 합니다.');
@@ -5048,6 +5097,54 @@
             try { await batch.commit(); }
             catch (error) { console.error(error); alert('삭제하지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요.'); return false; }
             return true;
+        }
+
+        function openResignModal(staffId) {
+            if (!currentUser || currentUser.role !== 'admin') return alert('관리자만 실행할 수 있습니다.');
+            const staff = staffList.find(s => s.id === staffId); if (!staff) return;
+            const modal = document.getElementById('resignStaffModal');
+            modal.dataset.staff = staffId;
+            document.getElementById('resignStaffTitle').textContent = `${staff.name}님을 퇴사 처리할까요?`;
+            document.getElementById('resignStaffDate').value = getKstDateKey();
+            modal.classList.remove('hidden'); modal.classList.add('flex');
+        }
+        function closeResignModal() {
+            const modal = document.getElementById('resignStaffModal');
+            modal.classList.add('hidden'); modal.classList.remove('flex');
+        }
+        // 퇴사·복직 공통: staffs 문서 + staffAuth.active 를 한 번에. 체험 모드는 메모리 목록만
+        async function commitStaffStatus(staff, patch, active) {
+            if (isStaffDemoMode) {
+                Object.entries(patch).forEach(([k, v]) => { if (v === null) delete staff[k]; else staff[k] = v; });
+                renderAdminStaffSelectOptions(); renderAdminDashboard(); renderAdminLeavePanel();
+                return;
+            }
+            const batch = db.batch();
+            batch.update(getDBRef('staffs').doc(staff.id), Object.fromEntries(Object.entries(patch).map(([k, v]) => [k, v === null ? firebase.firestore.FieldValue.delete() : v])));
+            if (staff.authUid) batch.set(getDBRef('staffAuth').doc(staff.authUid), { staffId: staff.id, active }, { merge: true });
+            await batch.commit();
+        }
+        async function resignStaff() {
+            if (!currentUser || currentUser.role !== 'admin') return alert('관리자만 실행할 수 있습니다.');
+            const staff = staffList.find(s => s.id === document.getElementById('resignStaffModal').dataset.staff); if (!staff) return;
+            const resignedAt = document.getElementById('resignStaffDate').value;
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(resignedAt)) return alert('퇴사일을 골라 주세요.');
+            const btn = document.getElementById('resignStaffOk'); btn.disabled = true;
+            try {
+                await commitStaffStatus(staff, { status: 'resigned', resignedAt, resignedAtISO: new Date().toISOString() }, false);
+                closeResignModal();
+                showDemoToast(`${staff.name}님을 퇴사 처리했어요. 기록은 그대로 있어요`);
+            } catch (error) { console.error(error); alert('퇴사 처리하지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요.'); }
+            btn.disabled = false;
+        }
+        async function reinstateStaff(staffId) {
+            if (!currentUser || currentUser.role !== 'admin') return alert('관리자만 실행할 수 있습니다.');
+            const staff = staffList.find(s => s.id === staffId); if (!staff) return;
+            if (!confirm(`${staff.name}님을 복직 처리할까요?\n알바보기 목록에 다시 나오고, 쓰던 직원 코드와 비밀번호로 로그인할 수 있어요.`)) return;
+            try {
+                await commitStaffStatus(staff, { status: null, resignedAt: null, resignedAtISO: null }, true);
+                showDemoToast(`${staff.name}님을 복직 처리했어요`);
+            } catch (error) { console.error(error); alert('복직 처리하지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요.'); }
         }
 
         function openAddStaffModal() {
@@ -5182,6 +5279,7 @@
             const storeCode = storeCodeForMessage();
             if (!storeCode) return alert(STORE_CODE_MISSING_MSG);
             const staff = staffList.find(s => s.id === staffId) || recentNewStaff[staffId];
+            if (isResigned(staff)) return alert('퇴사 처리된 직원이라 초대문자를 보낼 수 없어요.');
             const name = (staff && staff.name) || opts.name || '';
             const loginCode = staff && staff.loginCode;
             if (!loginCode) return alert('발급된 직원 로그인 코드가 없습니다.');
@@ -7033,6 +7131,8 @@ function openAdminDayModal(dateStr) {
         if (recs.length && !confirm(`이날 이미 근무 기록 ${recs.length}건이 있습니다.\n한 건 더 추가할까요? (고치려면 기록 옆 [수정])`)) return;
         // 기존 [대리 저장]과 똑같은 형식·계산으로 저장되도록 그 입력칸에 값을 넣고 그대로 부름
         const sel = document.getElementById('adminInputStaffSelect');
+        const extra = sel && isResigned(staff) ? new Option(staff.name, staffId) : null;   // 퇴사자는 목록에 없으므로 저장하는 동안만 넣음
+        if (extra) sel.add(extra);
         if (!sel || ![...sel.options].some(o => o.value === staffId)) return alert('알바생 목록을 불러오는 중입니다. 잠시 뒤 다시 눌러 주세요.');
         sel.value = staffId;
         document.getElementById('adminWorkStart').value = `${dateStr}T${st}`;
@@ -7041,6 +7141,7 @@ function openAdminDayModal(dateStr) {
         document.getElementById('adminExtraPayCheck').checked = $('[data-ex]').checked;
         closeAdminDayModal();
         saveAdminDirectAttendance();
+        if (extra) extra.remove();
     };
     const saveDiary = text => {
         text = String(text || '').trim();
@@ -7261,7 +7362,7 @@ body.sk #staffContractAlert:has(#staffContractBtn.bg-red-500) h4::after{content:
         <button type="button" data-act="credit">크레딧<small id="v50CreditBal"></small></button>
         <a href="https://gagecockpit.com/" target="_blank" rel="noopener noreferrer">가계부 ↗</a>
         <button type="button" data-fn="logout">로그아웃</button>
-        <p class="v50-ver">근태관리 <span id="v50VerText">v53.1</span></p>
+        <p class="v50-ver">근태관리 <span id="v50VerText">v53.2</span></p>
     </nav>
 </div>
 
@@ -7374,6 +7475,10 @@ body .v50-list button{display:flex;align-items:center;gap:10px;width:100%;min-he
 .v50-list .v50-name{font-family:var(--serif);font-weight:400;font-size:22px;letter-spacing:-.02em;color:var(--ink)}
 .v50-list mark{background:var(--butter);color:inherit;border-radius:4px}
 .v50-list i{margin-left:auto;font-style:normal;font-size:22px;color:var(--brass)}
+.v50-list small{font-size:12px;color:var(--muted);white-space:nowrap}
+.v50-list button .v50-name{min-width:0;overflow-wrap:anywhere}
+.v50-roster-out{margin:16px 4px 0;font-size:14px;font-weight:600;color:#5c574f}
+#v50ResignedBtn{width:100%;justify-content:center;margin-top:12px;font-size:14px}
 .v50-dot{width:6px;height:6px;border-radius:50%;background:var(--apricot);flex-shrink:0}
 .v50-empty{padding:28px 20px;text-align:center;color:var(--muted);font-size:15px}
 .v50-empty button{margin-top:12px}
@@ -7409,7 +7514,8 @@ body.sk .v50-bank-form select,body.sk .v50-bank-form input{min-height:44px!impor
 @media (max-width:380px){.v50-staffhead{padding:20px 16px}}
 body .v50-sh-acts button.is-main{background:var(--espresso)!important;color:var(--on-dark)!important;border-color:var(--espresso)!important}
 .v50-month{display:flex;align-items:center;justify-content:center;gap:16px;margin-top:16px;padding-top:16px;border-top:1px solid var(--rule)}
-.v50-sh-del{margin-top:12px;text-align:right}
+.v50-sh-out{display:inline-block;margin-top:8px;padding:4px 10px;border-radius:999px;background:var(--cream);border:1px solid var(--rule);font-size:12px;color:#8a5a3c}
+.v50-sh-del{display:flex;justify-content:flex-end;gap:16px;margin-top:12px}
 body .v50-sh-del button{font-size:12px;color:var(--muted)!important;background:none!important;border:0!important;padding:4px 0!important;min-height:auto!important;text-decoration:underline;text-underline-offset:3px}
 .v50-month b{font-family:var(--serif);font-weight:400;font-size:19px;min-width:120px;text-align:center}
 body #adminDashboard[data-home-view="staff"] [data-home-part="detail"]{display:flex;flex-direction:column;gap:16px}
@@ -7570,13 +7676,23 @@ function v50FindIn(name, q) {
 }
 function v50OpenRoster() {
     const s = document.getElementById('v50RosterSearch'); if (s) s.value = '';
+    V50.resigned = false;
     openAdminView('roster');
     try { if (matchMedia('(pointer:fine)').matches) s.focus(); } catch (_) {}   // 폰에서는 키보드가 목록을 가리지 않게 자동 포커스 안 함
+}
+function v50ToggleResigned() {   // 재직 목록 ↔ 퇴사한 알바 목록
+    V50.resigned = !V50.resigned;
+    document.getElementById('v50RosterSearch').value = '';
+    v50RenderRoster();
 }
 function v50RenderRoster() {
     const list = document.getElementById('v50RosterList'); if (!list) return;
     const q = (document.getElementById('v50RosterSearch') || {}).value || '';
-    const all = staffList.slice().sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'ko'));
+    const gone = !!V50.resigned;
+    document.getElementById('v50RosterOut').hidden = !gone;
+    document.getElementById('v50ResignedBtn').textContent = gone ? '일하는 알바 보기' : `퇴사한 알바 보기 (${staffList.filter(isResigned).length}명)`;
+    const all = staffList.filter(s => isResigned(s) === gone).sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'ko'));
+    if (!all.length && gone) { list.innerHTML = '<li class="v50-empty">퇴사한 알바가 없어요</li>'; return; }
     if (!all.length) { list.innerHTML = '<li class="v50-empty">아직 등록된 알바가 없어요<br><button type="button" class="v50-btn v50-btn-primary" onclick="v50StartInterview()">알바등록</button></li>'; return; }
     const rows = all.map(s => ({ s, at: v50FindIn(s.name || '', q) })).filter(r => r.at >= 0);
     if (!rows.length) { list.innerHTML = `<li class="v50-empty">‘${v50Esc(q)}’ 이름의 알바가 없어요</li>`; return; }
@@ -7585,7 +7701,7 @@ function v50RenderRoster() {
         const chars = Array.from(String(s.name || '').replace(/\s/g, ''));
         const name = qlen ? v50Esc(chars.slice(0, at).join('')) + '<mark>' + v50Esc(chars.slice(at, at + qlen).join('')) + '</mark>' + v50Esc(chars.slice(at + qlen).join('')) : v50Esc(s.name);
         const c = getLatestStaffContract(s.id, false);
-        const dot = c && c.isStaffSigned !== true ? '<span class="v50-dot" title="알바생 서명 대기"></span>' : '';
+        const dot = gone ? `<small>${v50Esc(v50ResignedText(s))}</small>` : c && c.isStaffSigned !== true ? '<span class="v50-dot" title="알바생 서명 대기"></span>' : '';
         return `<li><button type="button" data-staff="${v50Esc(s.id)}"><span class="v50-name">${name}</span>${dot}<i>›</i></button></li>`;
     }).join('');
 }
@@ -7607,7 +7723,9 @@ function v50MonthBounds() {
 function v50SyncSettle() {
     const b = v50MonthBounds();
     document.getElementById('adminSettlementStart').value = b.start;
-    document.getElementById('adminSettlementEnd').value = b.end;
+    // 퇴사한 달은 퇴사일까지만(월급제 명세서가 퇴사 뒤 날짜까지 일할 계산되지 않게)
+    const staff = staffList.find(s => s.id === document.getElementById('adminSelectedStaff').value), out = (staff && staff.resignedAt) || '';
+    document.getElementById('adminSettlementEnd').value = out >= b.start && out < b.end ? out : b.end;
 }
 function v50OpenStaff(staffId) {
     document.getElementById('adminSelectedStaff').value = staffId;
@@ -7622,6 +7740,7 @@ function v50ShiftMonth(d) {
     v50SyncSettle();
     renderAdminDashboard();
 }
+function v50ResignedText(staff) { return staff.resignedAt ? `퇴사 · ${staff.resignedAt}` : '퇴사'; }
 function v50WageLine(staff) {
     const c = getLatestStaffContract(staff.id, false);
     if (c && c.wageType === 'monthly') {
@@ -7636,9 +7755,10 @@ function v50RenderStaffHead() {
     const staff = staffList.find(s => s.id === document.getElementById('adminSelectedStaff').value);
     if (!staff) { box.innerHTML = '<p class="v50-empty">알바생을 찾을 수 없어요. 목록에서 다시 골라 주세요.</p>'; return; }
     const c = getLatestStaffContract(staff.id, false);
-    const b = v50MonthBounds();
+    const b = v50MonthBounds(), gone = isResigned(staff);
     box.innerHTML = `
         <h2 class="v50-sh-name">${v50Esc(staff.name)}</h2>
+        ${gone ? `<p class="v50-sh-out">${v50Esc(v50ResignedText(staff))}</p>` : ''}
         <p class="v50-sh-wage">${v50Esc(v50WageLine(staff))}</p>
         ${c && c.isStaffSigned !== true ? '<p class="v50-sh-wait"><span class="v50-dot"></span>알바생 서명 대기 중</p>' : ''}
         <div class="v50-codes">
@@ -7650,11 +7770,11 @@ function v50RenderStaffHead() {
         <div class="v50-sh-acts">
             ${c ? '<button type="button" class="is-main" data-v50act="view">계약서 보기</button><button type="button" data-v50act="pdf">PDF</button>'
                 : '<button type="button" class="is-main" data-v50act="write">계약서 작성</button>'}
-            <button type="button" data-v50act="sms"><span class="v50-emoji">📲 </span>초대문자 보내기</button>
-            <button type="button" data-v50act="terms">근무조건 변경</button>
+            ${gone ? '' : `<button type="button" data-v50act="sms"><span class="v50-emoji">📲 </span>초대문자 보내기</button>
+            <button type="button" data-v50act="terms">근무조건 변경</button>`}
         </div>
         <div class="v50-month"><button type="button" data-v50act="prev" aria-label="이전 달">‹</button><b>${b.y}년 ${b.m}월</b><button type="button" data-v50act="next" aria-label="다음 달">›</button></div>
-        <p class="v50-sh-del"><button type="button" data-v50act="delete">이 알바 삭제</button></p>`;
+        <p class="v50-sh-del">${gone ? '<button type="button" data-v50act="reinstate">복직 처리</button>' : '<button type="button" data-v50act="resign">이 알바 퇴사</button>'}<button type="button" data-v50act="delete">이 알바 삭제</button></p>`;
 }
 document.getElementById('v50StaffHead').addEventListener('click', async e => {
     const staffId = document.getElementById('adminSelectedStaff').value;
@@ -7680,6 +7800,8 @@ document.getElementById('v50StaffHead').addEventListener('click', async e => {
     else if (act === 'bankSave') v50SaveBank(staff);
     else if (act === 'prev') v50ShiftMonth(-1);
     else if (act === 'next') v50ShiftMonth(1);
+    else if (act === 'resign') openResignModal(staffId);
+    else if (act === 'reinstate') reinstateStaff(staffId);
     else if (act === 'delete' && await deleteStaff(staffId)) v50OpenRoster();
 });
 
@@ -7832,8 +7954,9 @@ function payslipMessage(staff, d, storeCode) {
     return [`[솔로운영 근태관리] ${staff.name}님, ${label} 급여명세서가 도착했습니다.`,
         `▶ 지급 기간: ${d.startDate} ~ ${d.endDate}`,
         `▶ 실지급액: ${Math.round(Number(d.netPay) || 0).toLocaleString()}원`,
-        `▶ 앱에서 확인: ${STAFF_INVITE_APP_URL}?staff=${encodeURIComponent(staff.loginCode || '')}&store=${encodeURIComponent(storeCode)}`,
-        '※ 앱 [내 급여·명세서]에서 언제든 다시 볼 수 있어요.'].join('\n');
+        ...(isResigned(staff) ? ['※ 자세한 명세서가 필요하면 사장님께 말씀해 주세요.']   // 퇴사자는 앱에 들어올 수 없어 링크를 넣지 않음
+            : [`▶ 앱에서 확인: ${STAFF_INVITE_APP_URL}?staff=${encodeURIComponent(staff.loginCode || '')}&store=${encodeURIComponent(storeCode)}`,
+        '※ 앱 [내 급여·명세서]에서 언제든 다시 볼 수 있어요.'])].join('\n');
 }
 // 렌더에 쓰는 값만 스냅샷으로(계좌·주민번호 등은 넣지 않음). 근무 기록도 그때 분·금액을 박아 둠
 function payslipPayload(d) {
@@ -8288,7 +8411,7 @@ function v50FillContract(f) {
 
 /* ── V50.5: 새 배포 바로 반영 — 홈 화면 앱을 백그라운드에서 다시 열면 예전 화면이 메모리에 남아 있을 수 있음.
    돌아올 때(화면 보임·bfcache 복원) version.json(캐시 안 함)과 비교해서 다르면 새로 연다. 창·입력 중이면 끝날 때까지 기다림 ── */
-const APP_VERSION = 'v53.1';   // version.json 과 같이 올림 · V53.1: 새 주소 staff.gagecockpit.com(가계부는 gagecockpit.com) · V53: Unslop 디자인 다듬기(겉모습만, 기능 무변경) · V52: 근태앱 평생이용 Google Play Billing(staff_lifetime_9900) 실제 결제 연결 · v51.1 변경(체험판 가게 정보 격리·알바 삭제 버튼·주소 예시 익명화) 포함
+const APP_VERSION = 'v53.2';   // version.json 과 같이 올림 · V53.2: 알바 퇴사 처리 · 퇴사자 보관 · 복직 · V53.1: 새 주소 staff.gagecockpit.com(가계부는 gagecockpit.com) · V53: Unslop 디자인 다듬기(겉모습만, 기능 무변경) · V52: 근태앱 평생이용 Google Play Billing(staff_lifetime_9900) 실제 결제 연결 · v51.1 변경(체험판 가게 정보 격리·알바 삭제 버튼·주소 예시 익명화) 포함
 function v50Busy() {
     if (!document.getElementById('v50Drawer').hidden || !document.getElementById('v50Interview').hidden) return true;
     if ([...document.querySelectorAll('[id$="Modal"]')].some(m => !m.classList.contains('hidden'))) return true;
