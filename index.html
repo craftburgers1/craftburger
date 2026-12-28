@@ -7382,7 +7382,7 @@ body.sk #staffContractAlert:has(#staffContractBtn.bg-red-500) h4::after{content:
         <button type="button" data-act="credit">크레딧<small id="v50CreditBal"></small></button>
         <a href="https://gagecockpit.com/" target="_blank" rel="noopener noreferrer">가계부 ↗</a>
         <button type="button" data-fn="logout">로그아웃</button>
-        <p class="v50-ver">근태관리 <span id="v50VerText">v53.6</span></p>
+        <p class="v50-ver">근태관리 <span id="v50VerText">v53.7</span></p>
     </nav>
 </div>
 
@@ -8443,7 +8443,7 @@ function v50FillContract(f) {
 
 /* ── V50.5: 새 배포 바로 반영 — 홈 화면 앱을 백그라운드에서 다시 열면 예전 화면이 메모리에 남아 있을 수 있음.
    돌아올 때(화면 보임·bfcache 복원) version.json(캐시 안 함)과 비교해서 다르면 새로 연다. 창·입력 중이면 끝날 때까지 기다림 ── */
-const APP_VERSION = 'v53.6';   // version.json 과 같이 올림 · V53.6: 무료 체험 7일 · 무료코드 14일 · 친구 초대 7일 · 코드 칸 하나로(가게콕핏과 같은 사양) · V53.5: 첫 화면 버튼 「구글 계정으로 시작하기」 · 구글 G 로고 · V53.4: 사장님 카카오 로그인 · V53.3: 퇴사 정산 때 마지막 주 주휴수당 빠지게 고침 · 퇴사/삭제 버튼을 이름 옆으로 · V53.2: 알바 퇴사 처리 · 퇴사자 보관 · 복직 · V53.1: 새 주소 staff.gagecockpit.com(가계부는 gagecockpit.com) · V53: Unslop 디자인 다듬기(겉모습만, 기능 무변경) · V52: 근태앱 평생이용 Google Play Billing(staff_lifetime_9900) 실제 결제 연결 · v51.1 변경(체험판 가게 정보 격리·알바 삭제 버튼·주소 예시 익명화) 포함
+const APP_VERSION = 'v53.7';   // version.json 과 같이 올림 · V53.7: 소개 페이지 무료 안내 문구 · V53.6: 무료 체험 7일 · 무료코드 14일 · 친구 초대 7일 · 코드 칸 하나로(가게콕핏과 같은 사양) · V53.5: 첫 화면 버튼 「구글 계정으로 시작하기」 · 구글 G 로고 · V53.4: 사장님 카카오 로그인 · V53.3: 퇴사 정산 때 마지막 주 주휴수당 빠지게 고침 · 퇴사/삭제 버튼을 이름 옆으로 · V53.2: 알바 퇴사 처리 · 퇴사자 보관 · 복직 · V53.1: 새 주소 staff.gagecockpit.com(가계부는 gagecockpit.com) · V53: Unslop 디자인 다듬기(겉모습만, 기능 무변경) · V52: 근태앱 평생이용 Google Play Billing(staff_lifetime_9900) 실제 결제 연결 · v51.1 변경(체험판 가게 정보 격리·알바 삭제 버튼·주소 예시 익명화) 포함
 function v50Busy() {
     if (!document.getElementById('v50Drawer').hidden || !document.getElementById('v50Interview').hidden) return true;
     if ([...document.querySelectorAll('[id$="Modal"]')].some(m => !m.classList.contains('hidden'))) return true;
