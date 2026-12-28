@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
+<script src="soloSns.js"></script><!-- 맨 먼저: 주소의 code · state 를 읽고 바로 지운다 -->
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>카카오 로그인 — 가게콕핏 근태</title>
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<style>
+  body { margin:0; min-height:100vh; min-height:100dvh; display:flex; align-items:center; justify-content:center; background:#f4f1ec; color:#1f2328; font:16px/1.6 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif; word-break:keep-all; }
+  main { width:100%; max-width:380px; padding:24px 20px calc(24px + env(safe-area-inset-bottom)); box-sizing:border-box; text-align:center; }
+  h1 { font-size:21px; line-height:1.4; margin:0 0 10px; } p { margin:0 0 20px; color:#4a515b; } small { display:block; margin-top:14px; color:#6b7280; font-size:13px; }
+  #b { display:grid; gap:10px; }
+  .btn { min-height:48px; padding:0 16px; border:1px solid #d9d2c5; border-radius:12px; background:#fff; color:#1f2328; font-family:inherit; font-size:15px; font-weight:600; cursor:pointer; }
+  .btn.pri { background:#1f2328; border-color:#1f2328; color:#fff; } :focus-visible { outline:3px solid #2f6fed; outline-offset:2px; }
+</style>
+</head>
+<body>
+<main aria-live="polite"><h1 id="t">카카오로 로그인하고 있어요</h1><p id="m">잠시만 기다려 주세요.</p><div id="b"></div><small id="c"></small></main>
+<script>
+(async function () {
+  'use strict';
+  var CONF = { apiKey: 'AIzaSyCD4M452qAiF7JnG7Z9wcI_qjxNB6cwkbI', authDomain: 'craftburgers-database.firebaseapp.com', projectId: 'craftburgers-database', appId: '1:975736531:web:a0e140c464331bb2ea0e26' }; // index.html firebaseConfig 와 같은 값
+  var S = window.soloSns, R = S.ret, rec = R.rec, back = S.safeBack(rec && rec.back, 'index.html');
+  var $ = function (id) { return document.getElementById(id); };
+  // 화면 하나: 제목 · 설명 · 버튼들 [글자, 할 일, 'kko' | 'pri' | 없음] · 오류 번호
+  function show(t, m, btns, code) {
+    $('t').textContent = t; $('m').textContent = m; $('c').textContent = code ? '오류 번호: ' + code : ''; $('b').innerHTML = '';
+    btns.forEach(function (x) {
+      var d = document.createElement('div'); d.innerHTML = x[2] === 'kko' ? S.button('', x[0]) : '<button type="button" class="btn ' + (x[2] || '') + '">' + x[0] + '</button>';
+      var b = d.firstChild; b.onclick = function () { x[1](b); }; $('b').appendChild(b);
+    });
+  }
+  var home = function () { location.replace(back); };
+  var go = function (again) { return function () { S.start({ intent: 'login', back: back, again: again, onErr: function (m) { $('m').textContent = m; } }); }; };
+  var GO = ['돌아가기', home], RETRY = ['카카오 로그인', go(false), 'kko'], OTHER = ['다른 카카오 계정으로 로그인', go(true)];
+  var FAIL = '로그인하지 못했어요', LATER = '잠시 뒤에 다시 해 주세요.', NET = '인터넷 연결을 확인하고 다시 해 주세요.';
+
+  if (!rec) return show('다시 로그인해 주세요', '로그인을 시작한 창과 다른 창이 열렸어요. 여기서 다시 로그인해 주세요.', [RETRY, GO]);
+  if (R.error || !R.code) return show('로그인을 취소했어요', '다시 하시려면 아래 버튼을 눌러 주세요.', [RETRY, OTHER, GO], R.error === 'access_denied' ? '' : 'authorize');
+
+  var U, auth;
+  try {
+    var V = 'https://www.gstatic.com/firebasejs/10.7.1/', mods = await Promise.all([import(V + 'firebase-app.js'), import(V + 'firebase-auth.js')]);
+    U = mods[1]; auth = U.getAuth(mods[0].initializeApp(CONF));
+    await U.setPersistence(auth, U.browserLocalPersistence); // index.html(compat SDK)이 열릴 때 이어받는다
+    await auth.authStateReady();
+  } catch (e) { return show(FAIL, NET, [RETRY, GO], 'sdk'); }
+
+  var r = await S.exchange();
+  if (!r.ok) {
+    if (r.error === 'invalid-code') return show('시간이 지났어요', '로그인 확인 시간이 지났거나 이미 쓴 확인이에요. 다시 해 주세요.', [RETRY, GO]);
+    if (r.error === 'network') return show(FAIL, NET, [RETRY, GO]);
+    return show(FAIL, LATER, [RETRY, GO], r.error + (r.reason ? ' ' + r.reason : ''));
+  }
+
+  async function enter(b) {
+    if (b) b.disabled = true;
+    try {
+      var u = (await U.signInWithCustomToken(auth, r.token)).user;
+      if (S.only(u) && r.nickname && u.displayName !== r.nickname) await U.updateProfile(u, { displayName: r.nickname }).catch(function () {}); // 사장님 화면 위쪽에 보일 이름
+      location.replace('index.html#kakao'); // [시작하기]를 다시 누르지 않고 바로 사장님 홈
+    } catch (e) { show(FAIL, LATER, [RETRY, GO], e.code || 'sign-in'); }
+  }
+  if (!r.isNew) return enter();
+  show('구글로 쓰던 매장이 있나요?', '이 카카오 계정은 처음이에요. 구글로 만든 매장이 있으면 구글로 로그인해 주세요. 카카오로 시작하면 직원과 근태가 비어 있는 새 매장이 만들어져요.',
+    [['네, 구글로 로그인할게요', home, 'pri'], ['아니요, 새 매장으로 시작할게요', enter], OTHER]);
+})();
+</script>
+</body>
+</html>
