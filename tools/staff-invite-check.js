@@ -93,6 +93,9 @@ const ok = (name, pass, info) => { if (!pass) fail++; console.log((pass ? 'PASS 
   ok('잠금 스위치 꺼짐', one('const PAYWALL_ENABLED = false;'));
   ok('코드 칸 하나 · 라벨 · placeholder · [등록]', one('>🎟️ 무료이용 코드 넣기</p>') && one('placeholder="코드를 입력해 주세요" aria-label="코드 입력"') && one('onclick="redeemStaffCode()"') && !/무료코드 입력|받은 코드를 넣어 주세요/.test(html));
   ok('화면 파일에 예시 코드 없음', ['index.html', 'intro.html'].every(f => !/COCKPIT\d{4}/i.test(fs.readFileSync(root + f, 'utf8'))));
+  // V53.9 「평생 이용」 = 서비스 운영 기간 중
+  ok('약관 제4조의2·제13조: 평생 이용의 뜻 · 종료 시 처리', one('"평생 이용"은 서비스가 정상적으로 운영되는 기간 동안 추가 기간 제한 없이 이용하는 것을 의미하며, 서비스 종료·운영 중단 시에는 제13조(서비스의 변경·중단)에 따른 사전 공지') && one('4. 서비스를 종료하는 경우 유료 이용권(제4조의2 제3항의 평생 이용 포함)의 환불'));
+  ok('안내 문구: 서비스가 운영되는 동안(잠금 안내·구매 버튼 아래·소개 FAQ)', one('9,900원 한 번 결제로 서비스가 운영되는 동안 기간 제한 없이') && one('id="staffGateBuyNote"') && fs.readFileSync(root + 'intro.html', 'utf8').includes('9,900원을 한 번만 결제하고 서비스가 운영되는 동안 기간 제한 없이') && !/평생 쓰/.test(html + fs.readFileSync(root + 'intro.html', 'utf8')));
   const v = JSON.parse(fs.readFileSync(root + 'version.json', 'utf8')).version;
   ok('버전 세 곳 같음', one(`const APP_VERSION = '${v}';`) && one(`id="v50VerText">${v}<`), v);
 
