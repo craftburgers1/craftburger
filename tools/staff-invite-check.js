@@ -1,0 +1,100 @@
+// 근태앱 v53.6 무료 체험·무료코드·친구 초대·코드 잠금 계산 확인(무의존). 실행: node tools/staff-invite-check.js — 실패가 하나라도 있으면 exit 1
+// 사장님 코드·평생코드는 원문을 저장소에 두지 않으므로 선택: MASTER=코드원문 FAMILY=코드원문 node tools/staff-invite-check.js
+const S = require('../staffInvite.js'), fs = require('fs'), root = __dirname + '/../';
+const DAY = 864e5, MIN = 6e4, NOW = Date.parse('2026-12-17T03:00:00Z'); // 한국 2026-12-17 12:00
+const [ALWAYS, MONTHLY] = S.FREE_CODES.map(c => c.code), JAN = Date.parse('2027-01-02T00:00:00Z');
+let fail = 0;
+const ok = (name, pass, info) => { if (!pass) fail++; console.log((pass ? 'PASS ' : 'FAIL ') + name + (pass ? '' : '  — ' + JSON.stringify(info))); };
+
+(async () => {
+  // 첫 7일
+  const w = S.welcomePatch({}, NOW);
+  ok('새 계정 → 7일 · welcomeAt', w.staffFreeUntil === NOW + 7 * DAY && w.staffWelcomeAt === NOW && Object.keys(w).length === 2, w);
+  ok('등록 횟수·초대 코드만 있는 계정도 7일', !!S.welcomePatch({ totalStaffCreatedCount: 5, staffInviteCode: 'KUN-ABCD' }, NOW));
+  ok('무료 기록이 하나라도 있으면 null', [{ staffFreeUntil: NOW - 30 * DAY }, { staffWelcomeAt: 1 }, { staffLifetime: true }, { isMaster: true }, w].every(b => S.welcomePatch(b, NOW) === null));
+  ok('읽기 실패(null)면 주지 않음', S.welcomePatch(null, NOW) === null);
+
+  // 무료코드
+  let a = S.applyCode({}, ' ' + ALWAYS.toLowerCase().replace('pit', 'pit ') + ' ', NOW);
+  ok('상시 코드 +14일 · 대소문자·띄어쓰기 무관 · 평생 아님', a.ok && a.patch.staffFreeUntil === NOW + 14 * DAY && a.patch.staffUsedCodes.join() === ALWAYS && !('staffLifetime' in a.patch), a);
+  ok('14일 문구', a.msg === '2026년 12월 31일까지 무료로 쓰실 수 있어요 🎉', a.msg);
+  a = S.applyCode(w, ALWAYS, NOW);
+  ok('첫 7일 위에 = 21일', a.patch.staffFreeUntil === NOW + 21 * DAY, a);
+  ok('1계정 1회', (r => !r.ok && r.had && !r.patch)(S.applyCode({ ...w, ...a.patch }, ALWAYS, NOW)));
+  ok('상시 코드는 월 제한 없음', ['2026-01-05', '2027-06-01', '2030-12-31'].every(d => S.applyCode({}, ALWAYS, Date.parse(d)).ok));
+  ok('지난 무료 기간이면 오늘부터 14일', S.applyCode({ staffFreeUntil: NOW - 30 * DAY }, ALWAYS, NOW).patch.staffFreeUntil === NOW + 14 * DAY);
+  a = S.applyCode({ staffUsedCodes: [ALWAYS] }, MONTHLY, NOW);
+  ok('월 코드: 이번 달 +14일 · 받은 코드 누적', a.ok && a.patch.staffFreeUntil === NOW + 14 * DAY && a.patch.staffUsedCodes.join() === ALWAYS + ',' + MONTHLY, a);
+  ok('월 코드: 한국 시간 기준 달', S.applyCode({}, MONTHLY, Date.parse('2026-11-30T15:00:00Z')).ok && !S.applyCode({}, MONTHLY, Date.parse('2026-12-31T15:00:00Z')).ok);
+  ok('월 코드: 지난달이면 안내', (r => !r.ok && !r.had && /지난달/.test(r.msg))(S.applyCode({}, MONTHLY, JAN)));
+  ok('모르는 코드', (r => !r.ok && !r.had && r.msg === S.NOPE)(S.applyCode({}, 'NOPE1', NOW)));
+  ok('빈 칸', (r => !r.ok && r.blank && /먼저 적어/.test(r.msg))(S.applyCode({}, '  ', NOW)));
+
+  // 평생코드·사장님 코드
+  a = S.applyCode({ staffUsedCodes: [ALWAYS] }, 'x', NOW, false, '', true);
+  ok('평생코드 → staffLifetime · family · 이름표만', a.ok && a.patch.staffLifetime === true && a.patch.staffLifetimeBy === 'family' && a.patch.staffLifetimeAt === new Date(NOW).toISOString() && a.patch.staffUsedCodes.join() === ALWAYS + ',FAMILY' && Object.keys(a.patch).length === 4, a);
+  ok('이미 평생이면 안내만', [{ staffLifetime: true, staffLifetimeBy: 'play' }, { isMaster: true }].every(b => (r => r.ok && r.had && !r.patch && r.msg === '이미 평생 무료 코드가 적용돼 있어요 👑')(S.applyCode(b, 'x', NOW, false, '', true))));
+  a = S.applyCode({}, 'x', NOW, true);
+  ok('사장님 코드 → 평생(master) · isMaster 는 쓰지 않음', a.ok && a.patch.staffLifetime && a.patch.staffLifetimeBy === 'master' && !('isMaster' in a.patch), a);
+  ok('해시: 64자리 · 서로 다름 · 무료코드와 다름', [S.FAMILY_HASH, S.STAFF_MASTER_HASH].every(h => /^[0-9a-f]{64}$/.test(h)) && new Set([S.FAMILY_HASH, S.STAFF_MASTER_HASH, await S.sha256(ALWAYS), await S.sha256(MONTHLY)]).size === 4);
+  for (const [name, hash] of [['FAMILY', S.FAMILY_HASH], ['MASTER', S.STAFF_MASTER_HASH]]) {
+    const raw = process.env[name]; if (!raw) continue;
+    ok(name + ' 원문 → 해시 일치(대소문자·띄어쓰기 무관)', (await S.sha256(S.norm(' ' + raw.toLowerCase() + ' '))) === hash);
+    const files = require('child_process').execFileSync('git', ['ls-files', '-co', '--exclude-standard'], { cwd: root, encoding: 'utf8' }).split('\n').filter(f => f && fs.existsSync(root + f));
+    const hit = files.filter(f => fs.readFileSync(root + f).toString('latin1').toUpperCase().includes(S.norm(raw)));
+    ok(name + ' 원문이 저장소 파일에 없음', !hit.length, hit);
+  }
+
+  // 기간·상태
+  ok('isFree', S.isFree({ staffFreeUntil: NOW + 1 }, NOW) && !S.isFree({ staffFreeUntil: NOW }, NOW) && !S.isFree({}, NOW) && !S.isFree(null, NOW) && S.isFree({ staffLifetime: true }, NOW) && S.isFree({ isMaster: true }, NOW));
+  ok('daysLeft', S.daysLeft(w, NOW) === 7 && S.daysLeft({ staffFreeUntil: NOW + DAY - 1 }, NOW) === 0 && S.daysLeft({ staffFreeUntil: NOW + DAY }, NOW) === 1 && S.daysLeft({}, NOW) === 0 && S.daysLeft({ isMaster: true }, NOW) === Infinity);
+  ok('상태 줄', S.statusText({ staffFreeUntil: NOW + 5 * DAY }, NOW) === '무료 5일 남음 · 초대 0명' && S.statusText({ staffLifetime: true }, NOW) === '👑 평생 무료' && S.statusText({ staffInviteCount: 2 }, NOW) === '무료 기간이 끝났어요 · 초대 2명' && S.statusText({ staffFreeUntil: NOW + 1000 }, NOW) === '무료 오늘 만료 · 초대 0명');
+
+  // 연속 오입력 잠금
+  const bad = S.applyCode({}, 'NOPE1', NOW), hit = (g, n, t) => { for (let i = 0; i < n; i++) g = S.guardNext(g, bad, t); return g; };
+  let g = hit(null, 4, NOW);
+  ok('4회까지 통과 · 1번 남음 알림', S.guardLeft(g, NOW) === 0 && g.fails === 4 && S.warnText(g) === ' · 1번 더 틀리면 10분 동안 잠겨요', g);
+  ok('2회에는 알림 없음 · 3회부터', S.warnText(hit(null, 2, NOW)) === '' && /2번 더/.test(S.warnText(hit(null, 3, NOW))));
+  g = hit(g, 1, NOW);
+  ok('5회째 10분 잠금 · 안내', S.guardLeft(g, NOW) === 10 * MIN && S.lockText(S.guardLeft(g, NOW)) === '입력이 너무 많아요. 10분 뒤에 다시 시도해 주세요 🐾', g);
+  ok('10분 지나면 다시 가능', S.guardLeft(g, NOW + 10 * MIN - 1) === 1 && S.guardLeft(g, NOW + 10 * MIN) === 0 && S.lockText(0) === '');
+  let t = NOW; g = null; const mins = [0, 1, 2, 3, 4].map(() => { g = hit(g, 5, t); const l = S.guardLeft(g, t); t += l; return l / MIN; });
+  ok('반복하면 10·20·40·60·60분', mins.join() === '10,20,40,60,60', mins);
+  g = hit(null, 4, NOW);
+  ok('맞는 코드면 처음으로', [S.applyCode({}, ALWAYS, NOW), S.applyCode({}, 'x', NOW, false, '', true), S.applyCode({}, 'x', NOW, true), { ok: true }].every(r => r.ok && S.guardNext(g, r, NOW) === null));
+  ok('빈 칸·이미 받은 코드·내 초대 코드는 세지 않음', [S.applyCode({}, ' ', NOW), S.applyCode({ staffUsedCodes: [ALWAYS] }, ALWAYS, NOW), S.applyCode({}, 'KUN-ZZZZ', NOW, false, 'KUN-ZZZZ')].every(r => !r.ok && S.guardNext(g, r, NOW).fails === 4));
+  ok('확인 전 친구 코드는 횟수를 되돌리지 않음', S.guardNext(g, S.applyCode({}, 'KUN-ABCD', NOW), NOW).fails === 4);
+  ok('지난달 코드는 실패로 셈', S.guardNext(null, S.applyCode({}, MONTHLY, JAN), NOW).fails === 1);
+  ok('기록이 깨졌거나 시계가 바뀌면 잠그지 않음', [null, { until: 'x' }, { until: NOW + 61 * MIN }].every(x => S.guardLeft(x, NOW) === 0));
+
+  // 주소
+  ok('?code=·?promo= 파싱(code 먼저)', S.urlCode('?code=cockpit%202027') === ALWAYS && S.urlCode('?promo=' + ALWAYS + '&x=1') === ALWAYS && S.urlCode('?code=' + ALWAYS + '&promo=OTHER1') === ALWAYS);
+  ok('모양이 아니면 무시', ['', '?code=', '?code=ab', '?code=%3Cimg%20src%3Dx%3E', '?ref=KUN-ABCD'].every(q => S.urlCode(q) === ''));
+  ok('?ref= 는 code 와 함께 와도 둘 다', (q => S.urlRef(q) === 'KUN-ABCD' && S.urlCode(q) === ALWAYS)('?ref=kun-abcd&code=' + ALWAYS) && S.urlRef('?ref=KOK-ABCD') === '');
+
+  // 친구 초대
+  a = S.applyCode({}, 'kun-abcd', NOW, false, 'KUN-ZZZZ');
+  ok('친구 코드 → ref', a.ok && a.ref === 'KUN-ABCD' && !a.patch, a);
+  ok('내 코드·이미 받음은 막음', !S.applyCode({}, 'KUN-ZZZZ', NOW, false, 'KUN-ZZZZ').ok && !S.applyCode({ staffRefSent: true }, 'KUN-ABCD', NOW).ok);
+  ok('canSendRef', S.canSendRef({}, 'KUN-ABCD', '') && !S.canSendRef({ staffRefSent: true }, 'KUN-ABCD', '') && !S.canSendRef({}, 'KUN-ZZZZ', 'KUN-ZZZZ') && !S.canSendRef(null, 'KUN-ABCD', '') && !S.canSendRef({}, ALWAYS, '') && !S.canSendRef({}, null, ''));
+  const j = S.joinPatch(w, 'KUN-ABCD', NOW);
+  ok('초대받은 쪽 7 + 7일', j.staffRefSent && j.staffRefCode === 'KUN-ABCD' && j.staffFreeUntil === NOW + 14 * DAY, j);
+  const me = { staffInviteCode: 'KUN-ZZZZ' }, ref = (refCode, newUid) => ({ refCode, newUid });
+  const refs = [ref('KUN-ZZZZ', 'b'), ref('KUN-ZZZZ', 'b'), ref('KUN-ZZZZ', 'me'), ref('KUN-OTHER', 'c'), ref('KUN-ZZZZ', 'd')];
+  const p = S.creditPatch(me, refs, 'me', NOW);
+  ok('초대한 쪽: 중복·나·다른 코드 제외 2명 +14일', p.staffInviteCount === 2 && p.staffFreeUntil === NOW + 14 * DAY && p.staffCreditedRefs.join() === 'b,d', p);
+  ok('이미 센 사람만 있으면 null', S.creditPatch({ ...me, ...p }, refs, 'me', NOW) === null);
+  const h = await S.sha256('some-uid');
+  ok('초대 코드 모양(헷갈리는 글자 없음)', /^KUN-[A-HJ-NP-Z2-9]{4}$/.test(S.codeFromHex(h, 4)) && S.REF_RE.test(S.codeFromHex(h, 6)));
+  ok('초대 링크', S.inviteUrl('KUN-ABCD') === 'https://staff.gagecockpit.com/?ref=KUN-ABCD');
+
+  // 화면 파일
+  const html = fs.readFileSync(root + 'index.html', 'utf8'), one = x => html.split(x).length === 2;
+  ok('잠금 스위치 꺼짐', one('const PAYWALL_ENABLED = false;'));
+  ok('코드 칸 하나 · 라벨 · placeholder · [등록]', one('>🎟️ 무료이용 코드 넣기</p>') && one('placeholder="코드를 입력해 주세요" aria-label="코드 입력"') && one('onclick="redeemStaffCode()"') && !/무료코드 입력|받은 코드를 넣어 주세요/.test(html));
+  ok('화면 파일에 예시 코드 없음', ['index.html', 'intro.html'].every(f => !/COCKPIT\d{4}/i.test(fs.readFileSync(root + f, 'utf8'))));
+  const v = JSON.parse(fs.readFileSync(root + 'version.json', 'utf8')).version;
+  ok('버전 세 곳 같음', one(`const APP_VERSION = '${v}';`) && one(`id="v50VerText">${v}<`), v);
+
+  console.log(fail ? fail + '개 실패' : '모두 통과'); process.exit(fail ? 1 : 0);
+})();
