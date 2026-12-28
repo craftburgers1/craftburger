@@ -230,7 +230,7 @@
                 <div id="adminLoginForm" class="space-y-4 hidden text-center">
                     <p class="text-xs text-gray-600 mb-2">사장님 구글·카카오 계정으로 로그인하면 독자적인 매장 데이터가 안전하게 생성·관리됩니다.</p>
                     <button onclick="loginAdminGoogle()" class="w-full bg-white hover:bg-gray-50 border border-gray-300 text-gray-700 font-bold py-3 px-4 rounded-xl shadow-sm flex items-center justify-center space-x-3 transition">
-                        <svg class="w-5 h-5" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/></svg>
+                        <span data-gg class="flex"></span>
                         <span>Google 계정으로 사장님 로그인</span>
                     </button>
                     <div data-kko></div><!-- V53.4: 카카오 로그인(버튼은 soloSns.js 가 그림) -->
@@ -1765,7 +1765,7 @@
                 <section class="rounded-xl border border-amber-200 bg-amber-50/60 p-3 sm:p-4 space-y-2">
                     <h4 class="font-extrabold text-amber-900 text-sm sm:text-base">사장님(관리자)</h4>
                     <ol class="list-decimal pl-5 space-y-1.5">
-                        <li><b>로그인</b>: 처음 화면의 <b>[시작하기]</b>(Google) 또는 <b>[카카오 로그인]</b>. 두 계정은 서로 다른 매장으로 열리니 늘 같은 것으로 로그인하세요. 처음 로그인하면 이용약관·개인정보처리방침 동의 창이 나옵니다.</li>
+                        <li><b>로그인</b>: 처음 화면의 <b>[구글 계정으로 시작하기]</b>(Google) 또는 <b>[카카오 로그인]</b>. 두 계정은 서로 다른 매장으로 열리니 늘 같은 것으로 로그인하세요. 처음 로그인하면 이용약관·개인정보처리방침 동의 창이 나옵니다.</li>
                         <li><b>알바생 등록</b>: 처음 화면의 <b>[직원 목록 · 급여]</b> → <b>[+ 신규 알바생]</b> → 이름·주소·연락처·기본 시급·정기 근무 요일·출근/퇴근 시간·초기 비밀번호(8자 이상)를 넣고 <b>[등록]</b>. 등록이 끝나면 <b>직원 로그인 코드(숫자 8자리)</b>가 화면에 나옵니다.</li>
                         <li><b>직원에게 3가지 전달</b>: ① <b>매장 연결 코드</b> – 대시보드 위 “우리 매장 알바 전용 코드”의 <b>[코드 복사]</b> ② <b>직원 로그인 코드</b> – 알바생 목록에서 확인·<b>[코드 복사]</b> ③ <b>초기 비밀번호</b> – 등록할 때 정한 것을 따로 알려 주세요.</li>
                         <li><b>출퇴근 기록</b>: 직원이 앱에서 출근·퇴근 시각을 입력해 제출하면 기록이 쌓입니다. 처음 화면의 <b>[달력 · 급여명세서]</b>에서 알바생을 선택하면 근무 달력에서 시각을 바로 고칠 수 있고, <b>[계약시간 일괄 입력]</b>으로 계약한 근무요일의 근무를 한 번에 넣을 수 있습니다(오늘까지, 기록 없는 날만).</li>
@@ -7350,7 +7350,7 @@ body.sk #staffContractAlert:has(#staffContractBtn.bg-red-500) h4::after{content:
         <p class="v50-mark">가게콕핏<small>근태관리</small></p>
         <h1 id="v50IntroText" class="v50-phrase"></h1>
         <div class="v50-enter">
-            <button type="button" id="v50StartBtn" class="v50-btn v50-btn-primary" onclick="v50Start()" disabled aria-busy="true"><span id="v50StartLabel">불러오는 중…</span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6h8M6.5 2.5 10 6l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            <button type="button" id="v50StartBtn" class="v50-btn v50-btn-primary" onclick="v50Start()" disabled aria-busy="true"><span id="v50StartG" data-gg></span><span id="v50StartLabel">불러오는 중…</span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6h8M6.5 2.5 10 6l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
             <p id="v50StartMsg" class="v50-start-msg" role="status"></p>
             <div id="v50Kakao" class="v50-kakao" data-kko hidden></div><!-- V53.4: 사장님 접속 탭이 이 화면으로 합쳐져 있어 여기에도 -->
         </div>
@@ -7378,7 +7378,7 @@ body.sk #staffContractAlert:has(#staffContractBtn.bg-red-500) h4::after{content:
         <button type="button" data-act="credit">크레딧<small id="v50CreditBal"></small></button>
         <a href="https://gagecockpit.com/" target="_blank" rel="noopener noreferrer">가계부 ↗</a>
         <button type="button" data-fn="logout">로그아웃</button>
-        <p class="v50-ver">근태관리 <span id="v50VerText">v53.4</span></p>
+        <p class="v50-ver">근태관리 <span id="v50VerText">v53.5</span></p>
     </nav>
 </div>
 
@@ -7435,6 +7435,11 @@ body .v50-enter .v50-btn-primary:disabled{background:#4a463f!important;color:#d9
 .v50-intro-links button{color:var(--muted);text-decoration:underline;text-underline-offset:3px;background:none!important;border:0!important;min-height:auto!important;padding:4px}
 .v50-btn{display:inline-flex;align-items:center;justify-content:space-between;gap:16px;min-height:52px;padding:12px 24px;border-radius:999px!important;font-size:16px;font-weight:600;font-family:var(--sans);text-align:left}
 .v50-btn svg{width:12px;height:12px;flex-shrink:0}
+/* V53.5: 구글 G + 글자는 가운데(아래 카카오 버튼과 짝), 화살표는 오른쪽 끝 */
+#v50StartBtn{position:relative;justify-content:center;gap:8px;width:100%}
+#v50StartBtn>svg{position:absolute;right:24px;top:50%;margin-top:-6px}
+#v50StartG:not([hidden]){display:flex}
+#v50StartG svg{width:18px;height:18px}
 .v50-btn:active{transform:scale(.98)!important}
 body .v50-btn-primary:not(:disabled):hover{background:var(--well)!important}
 body .v50-btn-primary{background:var(--espresso)!important;color:var(--on-dark)!important;border:0!important}
@@ -7603,6 +7608,7 @@ const v50Esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': 
 const v50Won = n => `${Math.round(Number(n) || 0).toLocaleString()}원`;
 const v50Reduced = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } };
 document.querySelectorAll('[data-kko]').forEach(el => { if (window.soloSns) el.innerHTML = soloSns.button('onclick="loginAdminKakao()"'); });
+document.querySelectorAll('[data-gg]').forEach(el => { if (window.soloSns && soloSns.google) el.innerHTML = soloSns.google(); });   // V53.5: 구글 G 로고(그림은 soloSns.js 한 곳)
 function v50Mode(m) { document.body.setAttribute('data-v50', m); }
 
 /* ── 화면 1: 진입 ── */
@@ -7625,7 +7631,9 @@ function v50ShowIntro() {
 function v50SetStart(state, msg) {   // 'loading' | 'ready' | 'busy'
     const btn = document.getElementById('v50StartBtn'); if (!btn) return;
     btn.disabled = state !== 'ready'; btn.setAttribute('aria-busy', String(state !== 'ready'));
-    document.getElementById('v50StartLabel').textContent = state === 'loading' ? '불러오는 중…' : state === 'busy' ? '로그인 중…' : '시작하기';
+    const inAlready = !!V50.pendingMode;   // 이미 로그인된 사장님·알바: 누르면 구글 로그인 없이 바로 홈이라 구글 이름·로고를 쓰지 않음
+    document.getElementById('v50StartLabel').textContent = state === 'loading' ? '불러오는 중…' : state === 'busy' ? '로그인 중…' : inAlready ? '시작하기' : '구글 계정으로 시작하기';
+    document.getElementById('v50StartG').hidden = inAlready;
     document.getElementById('v50StartMsg').textContent = msg || '';
     document.getElementById('v50Kakao').hidden = state !== 'ready' || !!V50.pendingMode || !window.soloSns;   // 이미 로그인된 사람에게는 안 보임
 }
@@ -8431,7 +8439,7 @@ function v50FillContract(f) {
 
 /* ── V50.5: 새 배포 바로 반영 — 홈 화면 앱을 백그라운드에서 다시 열면 예전 화면이 메모리에 남아 있을 수 있음.
    돌아올 때(화면 보임·bfcache 복원) version.json(캐시 안 함)과 비교해서 다르면 새로 연다. 창·입력 중이면 끝날 때까지 기다림 ── */
-const APP_VERSION = 'v53.4';   // version.json 과 같이 올림 · V53.4: 사장님 카카오 로그인 · V53.3: 퇴사 정산 때 마지막 주 주휴수당 빠지게 고침 · 퇴사/삭제 버튼을 이름 옆으로 · V53.2: 알바 퇴사 처리 · 퇴사자 보관 · 복직 · V53.1: 새 주소 staff.gagecockpit.com(가계부는 gagecockpit.com) · V53: Unslop 디자인 다듬기(겉모습만, 기능 무변경) · V52: 근태앱 평생이용 Google Play Billing(staff_lifetime_9900) 실제 결제 연결 · v51.1 변경(체험판 가게 정보 격리·알바 삭제 버튼·주소 예시 익명화) 포함
+const APP_VERSION = 'v53.5';   // version.json 과 같이 올림 · V53.5: 첫 화면 버튼 「구글 계정으로 시작하기」 · 구글 G 로고 · V53.4: 사장님 카카오 로그인 · V53.3: 퇴사 정산 때 마지막 주 주휴수당 빠지게 고침 · 퇴사/삭제 버튼을 이름 옆으로 · V53.2: 알바 퇴사 처리 · 퇴사자 보관 · 복직 · V53.1: 새 주소 staff.gagecockpit.com(가계부는 gagecockpit.com) · V53: Unslop 디자인 다듬기(겉모습만, 기능 무변경) · V52: 근태앱 평생이용 Google Play Billing(staff_lifetime_9900) 실제 결제 연결 · v51.1 변경(체험판 가게 정보 격리·알바 삭제 버튼·주소 예시 익명화) 포함
 function v50Busy() {
     if (!document.getElementById('v50Drawer').hidden || !document.getElementById('v50Interview').hidden) return true;
     if ([...document.querySelectorAll('[id$="Modal"]')].some(m => !m.classList.contains('hidden'))) return true;
