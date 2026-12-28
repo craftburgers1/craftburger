@@ -5507,8 +5507,8 @@ openViewContractModal = function (contractId, signingMode = false) {
     }
 };
 const __origGenPayslip = generatePayslipDataByPeriod;
-generatePayslipDataByPeriod = function (staffId, startDate, endDate) {
-    const d = __origGenPayslip(staffId, startDate, endDate);
+generatePayslipDataByPeriod = function (staffId, startDate, endDate, options) {
+    const d = __origGenPayslip(staffId, startDate, endDate, options);
     if (!d) return d;
     const c = getLatestStaffContract(staffId, true) || getLatestStaffContract(staffId, false) || {};
     d.grossPay = d.totalPay;
@@ -7362,7 +7362,7 @@ body.sk #staffContractAlert:has(#staffContractBtn.bg-red-500) h4::after{content:
         <button type="button" data-act="credit">크레딧<small id="v50CreditBal"></small></button>
         <a href="https://gagecockpit.com/" target="_blank" rel="noopener noreferrer">가계부 ↗</a>
         <button type="button" data-fn="logout">로그아웃</button>
-        <p class="v50-ver">근태관리 <span id="v50VerText">v53.2</span></p>
+        <p class="v50-ver">근태관리 <span id="v50VerText">v53.3</span></p>
     </nav>
 </div>
 
@@ -7486,7 +7486,8 @@ body .v50-list button{display:flex;align-items:center;gap:10px;width:100%;min-he
 /* ── 알바생 한 명: 머리 카드 + 아래 기존 달력·합계·기록 ── */
 .v50-staffhead{border-radius:16px;padding:20px;margin-bottom:16px}
 body #adminDashboard[data-home-view="staff"] #adminStatusTabContent{max-width:760px;margin:0 auto}
-.v50-sh-name{font-family:var(--serif);font-weight:300;font-size:30px;letter-spacing:-.02em;color:var(--ink);line-height:1.2}
+.v50-sh-top{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.v50-sh-name{min-width:0;overflow-wrap:anywhere;font-family:var(--serif);font-weight:300;font-size:30px;letter-spacing:-.02em;color:var(--ink);line-height:1.2}
 .v50-sh-wage{margin-top:6px;font-size:15px;color:#5c574f}
 .v50-sh-wait{display:inline-flex;align-items:center;gap:6px;margin-top:8px;font-size:12px;color:#8a5a3c}
 .v50-codes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
@@ -7515,7 +7516,7 @@ body.sk .v50-bank-form select,body.sk .v50-bank-form input{min-height:44px!impor
 body .v50-sh-acts button.is-main{background:var(--espresso)!important;color:var(--on-dark)!important;border-color:var(--espresso)!important}
 .v50-month{display:flex;align-items:center;justify-content:center;gap:16px;margin-top:16px;padding-top:16px;border-top:1px solid var(--rule)}
 .v50-sh-out{display:inline-block;margin-top:8px;padding:4px 10px;border-radius:999px;background:var(--cream);border:1px solid var(--rule);font-size:12px;color:#8a5a3c}
-.v50-sh-del{display:flex;justify-content:flex-end;gap:16px;margin-top:12px}
+.v50-sh-del{display:flex;flex-shrink:0;gap:12px;white-space:nowrap}
 body .v50-sh-del button{font-size:12px;color:var(--muted)!important;background:none!important;border:0!important;padding:4px 0!important;min-height:auto!important;text-decoration:underline;text-underline-offset:3px}
 .v50-month b{font-family:var(--serif);font-weight:400;font-size:19px;min-width:120px;text-align:center}
 body #adminDashboard[data-home-view="staff"] [data-home-part="detail"]{display:flex;flex-direction:column;gap:16px}
@@ -7757,7 +7758,8 @@ function v50RenderStaffHead() {
     const c = getLatestStaffContract(staff.id, false);
     const b = v50MonthBounds(), gone = isResigned(staff);
     box.innerHTML = `
-        <h2 class="v50-sh-name">${v50Esc(staff.name)}</h2>
+        <div class="v50-sh-top"><h2 class="v50-sh-name">${v50Esc(staff.name)}</h2>
+            <p class="v50-sh-del">${gone ? '<button type="button" data-v50act="reinstate">복직 처리</button>' : '<button type="button" data-v50act="resign">이 알바 퇴사</button>'}<button type="button" data-v50act="delete">이 알바 삭제</button></p></div>
         ${gone ? `<p class="v50-sh-out">${v50Esc(v50ResignedText(staff))}</p>` : ''}
         <p class="v50-sh-wage">${v50Esc(v50WageLine(staff))}</p>
         ${c && c.isStaffSigned !== true ? '<p class="v50-sh-wait"><span class="v50-dot"></span>알바생 서명 대기 중</p>' : ''}
@@ -7773,8 +7775,7 @@ function v50RenderStaffHead() {
             ${gone ? '' : `<button type="button" data-v50act="sms"><span class="v50-emoji">📲 </span>초대문자 보내기</button>
             <button type="button" data-v50act="terms">근무조건 변경</button>`}
         </div>
-        <div class="v50-month"><button type="button" data-v50act="prev" aria-label="이전 달">‹</button><b>${b.y}년 ${b.m}월</b><button type="button" data-v50act="next" aria-label="다음 달">›</button></div>
-        <p class="v50-sh-del">${gone ? '<button type="button" data-v50act="reinstate">복직 처리</button>' : '<button type="button" data-v50act="resign">이 알바 퇴사</button>'}<button type="button" data-v50act="delete">이 알바 삭제</button></p>`;
+        <div class="v50-month"><button type="button" data-v50act="prev" aria-label="이전 달">‹</button><b>${b.y}년 ${b.m}월</b><button type="button" data-v50act="next" aria-label="다음 달">›</button></div>`;
 }
 document.getElementById('v50StaffHead').addEventListener('click', async e => {
     const staffId = document.getElementById('adminSelectedStaff').value;
@@ -8411,7 +8412,7 @@ function v50FillContract(f) {
 
 /* ── V50.5: 새 배포 바로 반영 — 홈 화면 앱을 백그라운드에서 다시 열면 예전 화면이 메모리에 남아 있을 수 있음.
    돌아올 때(화면 보임·bfcache 복원) version.json(캐시 안 함)과 비교해서 다르면 새로 연다. 창·입력 중이면 끝날 때까지 기다림 ── */
-const APP_VERSION = 'v53.2';   // version.json 과 같이 올림 · V53.2: 알바 퇴사 처리 · 퇴사자 보관 · 복직 · V53.1: 새 주소 staff.gagecockpit.com(가계부는 gagecockpit.com) · V53: Unslop 디자인 다듬기(겉모습만, 기능 무변경) · V52: 근태앱 평생이용 Google Play Billing(staff_lifetime_9900) 실제 결제 연결 · v51.1 변경(체험판 가게 정보 격리·알바 삭제 버튼·주소 예시 익명화) 포함
+const APP_VERSION = 'v53.3';   // version.json 과 같이 올림 · V53.3: 퇴사 정산 때 마지막 주 주휴수당 빠지게 고침 · 퇴사/삭제 버튼을 이름 옆으로 · V53.2: 알바 퇴사 처리 · 퇴사자 보관 · 복직 · V53.1: 새 주소 staff.gagecockpit.com(가계부는 gagecockpit.com) · V53: Unslop 디자인 다듬기(겉모습만, 기능 무변경) · V52: 근태앱 평생이용 Google Play Billing(staff_lifetime_9900) 실제 결제 연결 · v51.1 변경(체험판 가게 정보 격리·알바 삭제 버튼·주소 예시 익명화) 포함
 function v50Busy() {
     if (!document.getElementById('v50Drawer').hidden || !document.getElementById('v50Interview').hidden) return true;
     if ([...document.querySelectorAll('[id$="Modal"]')].some(m => !m.classList.contains('hidden'))) return true;
