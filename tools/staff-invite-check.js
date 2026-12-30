@@ -96,6 +96,31 @@ const ok = (name, pass, info) => { if (!pass) fail++; console.log((pass ? 'PASS 
   // V53.9 「평생 이용」 = 서비스 운영 기간 중
   ok('약관 제4조의2·제13조: 평생 이용의 뜻 · 종료 시 처리', one('"평생 이용"은 서비스가 정상적으로 운영되는 기간 동안 추가 기간 제한 없이 이용하는 것을 의미하며, 서비스 종료·운영 중단 시에는 제13조(서비스의 변경·중단)에 따른 사전 공지') && one('4. 서비스를 종료하는 경우 유료 이용권(제4조의2 제3항의 평생 이용 포함)의 환불'));
   ok('안내 문구: 서비스가 운영되는 동안(잠금 안내·구매 버튼 아래·소개 FAQ)', one('9,900원 한 번 결제로 서비스가 운영되는 동안 기간 제한 없이') && one('id="staffGateBuyNote"') && fs.readFileSync(root + 'intro.html', 'utf8').includes('9,900원을 한 번만 결제하고 서비스가 운영되는 동안 기간 제한 없이') && !/평생 쓰/.test(html + fs.readFileSync(root + 'intro.html', 'utf8')));
+  // V53.10 직원 비밀번호 변경: 화면 연결 + 저장 함수를 가짜 Auth·Firestore 로 실행(실제 서버에는 닿지 않음)
+  const cut = (from, to) => html.slice(html.indexOf(from), html.indexOf(to)), head = cut('function v50RenderStaffHead()', '/* ── 급여 계좌'), pwCode = cut('async function resetStaffPassword(', 'async function deleteStaff(');
+  ok('직원 상세 [비밀번호 변경] · 퇴사자에게는 숨김', /\$\{gone \? '' : `[^`]*data-v50act="password">비밀번호 변경</.test(head) && head.includes("act === 'password') openStaffPwModal(staffId)"));
+  ok('변경 창 · 안내 · 다시 보내기 버튼', one('id="staffPwModal"') && one('비밀번호를 바꾸면 새 직원 코드가 함께 나와요. 예전 코드와 비밀번호는 바로 쓸 수 없어요.') && one('onclick="sendStaffPwInvite()"') && pwCode.includes("openStaffInviteModal(staffId, { kind: 'login' })"));
+  ok('퇴사자 차단(열 때·저장할 때)', pwCode.split('isResigned(staff)').length === 3);
+  ok('사장님 로그인·저장소를 건드리지 않음', !/(^|[^.\w])auth\.|localStorage|sessionStorage/.test(pwCode.replace(/\/\/.*/g, '')));
+  const runReset = async (demo, failAt) => {
+    const log = [], staff = { id: 's1', name: '민수', authUid: 'old', loginCode: '11111111', wage: 10320 }, pw = {}, boom = at => { if (failAt === at) throw new Error(at); };
+    const batch = { update: (d, v) => log.push(['update', d, v]), set: (d, v) => log.push(['set', d, v]), delete: d => log.push(['delete', d]), commit: async () => { boom('commit'); log.push(['commit']); } };
+    const fn = new Function('crypto', 'isStaffDemoMode', 'staffProvisioningAuth', 'staffAuthEmail', 'ownerUid', 'db', 'getDBRef', 'staffInvitePw', 'staffList', 'recentNewStaff',
+      cut('async function resetStaffPassword(', 'let staffPwBusy') + '; return resetStaffPassword;')(require('crypto').webcrypto, demo,
+      { createUserWithEmailAndPassword: async (e, p) => { boom('create'); log.push(['create', e, p]); return { user: { uid: 'new' } }; }, signOut: async () => { log.push(['signOut']); } },
+      (s, c) => s + '-' + c, 'own', { batch: () => batch }, c => ({ doc: id => c + '/' + id }), pw, [staff], {});
+    let code = null, err = null; try { code = await fn(staff, 'newpass12'); } catch (e) { err = e.message; }
+    return { log, staff, pw, code, err };
+  };
+  let x = await runReset(false);
+  const [cr, up, st, del] = x.log;
+  ok('저장: staffs 세 칸만 · staffAuth 새 문서/옛 문서 · 보조 앱 로그아웃', /^\d{8}$/.test(x.code) && x.log.map(l => l[0]).join() === 'create,update,set,delete,commit,signOut' && cr[1] === 'own-' + x.code && up[1] === 'staffs/s1' && Object.keys(up[2]).sort().join() === 'authUid,authVersion,loginCode'
+    && up[2].authUid === 'new' && up[2].loginCode === x.code && st[1] === 'staffAuth/new' && st[2].staffId === 's1' && st[2].active === true && del[1] === 'staffAuth/old', x.log);
+  ok('비밀번호는 Firestore 로 안 감 · 메모리에만 · 초대문자용 새 코드 바로 반영', !JSON.stringify(x.log.slice(1)).includes('newpass12') && x.pw.s1 === 'newpass12' && x.staff.loginCode === x.code && x.staff.wage === 10320, x);
+  for (const at of ['create', 'commit']) { x = await runReset(false, at); ok('실패(' + at + '): 옛 정보 그대로 · 보조 앱 로그아웃', x.err === at && x.staff.loginCode === '11111111' && !x.pw.s1 && x.log.at(-1)[0] === 'signOut', x); }
+  x = await runReset(true);
+  ok('체험 모드: 서버 호출 0 · 메모리만', !x.log.length && x.staff.loginCode === x.code && x.pw.s1 === 'newpass12', x);
+
   const v = JSON.parse(fs.readFileSync(root + 'version.json', 'utf8')).version;
   ok('버전 세 곳 같음', one(`const APP_VERSION = '${v}';`) && one(`id="v50VerText">${v}<`), v);
 
