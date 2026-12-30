@@ -248,10 +248,18 @@
                         <span id="soloStaffContractPill" class="solo-pill is-none">계약서 없음</span>
                     </div>
                     <p id="soloStaffTodayStatus" class="solo-today-status">아직 출근 기록이 없어요</p>
-                    <div class="solo-today-grid">
-                        <div><p id="soloStaffHours" class="solo-kpi-num">0<small>시간</small> 0<small>분</small></p><p class="solo-kpi-cap">이번 달 근무시간</p></div>
-                        <div><p id="soloStaffPay" class="solo-kpi-num">-</p><p class="solo-kpi-cap">최근 받은 명세서</p></div>
+                    <!-- V53.11: 이번 달 1일~오늘 출퇴근 기록으로 계산한 예상액(화면 표시만, 저장·발송 없음) -->
+                    <div class="solo-est">
+                        <p class="solo-est-cap"><span id="soloStaffEstMonth">이번 달</span> 지금까지 쌓인 예상 급여 <small>세전</small></p>
+                        <p id="soloStaffEstPay" class="solo-est-num">0<small>원</small></p>
+                        <p id="soloStaffEstNote" class="solo-est-note"></p>
+                        <p class="solo-est-fine">출퇴근 기록 기준 예상 금액 · 확정은 사장님이 보낸 명세서 기준</p>
                     </div>
+                    <div class="solo-today-grid">
+                        <div><p class="solo-kpi-cap">이번 달 근무일</p><p id="soloStaffWorkDays" class="solo-kpi-num">0<small>일</small></p></div>
+                        <div><p class="solo-kpi-cap">이번 달 근무시간</p><p id="soloStaffHours" class="solo-kpi-num">0<small>시간</small> 0<small>분</small></p></div>
+                    </div>
+                    <p class="solo-today-slip"><span>최근 받은 명세서 <small>확정 · 실수령</small></span><b id="soloStaffPay">-</b></p>
                 </div>
                 <div id="soloStaffPunch" class="solo-punch">
                     <button type="button" onclick="soloPunch('start')" class="solo-btn-primary"><i class="fa-regular fa-clock" aria-hidden="true"></i>출근</button>
@@ -2289,6 +2297,7 @@
                 realtimeUnsubscribers.push(leaveRef.where('staffId', '==', currentUser.id).onSnapshot(snapshot => {
                     leaveList = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
                     renderStaffLeavePanel();
+                    renderSoloStaffToday();   // 연차수당 지급분도 예상 급여에 들어감
                 }, handleFirestoreError));
                 realtimeUnsubscribers.push(leaveRef.doc('__settings__').onSnapshot(doc => {
                     if (doc.exists && doc.data().businessSize) { leaveBusinessSize = doc.data().businessSize; renderStaffLeavePanel(); }
@@ -3171,7 +3180,7 @@
             document.getElementById('staffNameDisplay').textContent = `${currentUser.name} 님`;
             document.getElementById('staffWageDisplay').textContent = `${currentUser.wage.toLocaleString()}원`;
 
-            // 급여 금액은 사장님이 보낸 명세서로만 보여 줌(V50.2). 아래 표는 달력과 같은 달의 근무 기록
+            // 확정 급여는 사장님이 보낸 명세서로만 보여 줌(V50.2). 첫 화면 카드의 금액은 예상액(V53.11). 아래 표는 달력과 같은 달의 근무 기록
             const selectedMonth = document.getElementById('staffMonthPicker').value;
             const myRecords = attendanceList.filter(r => r.staffId === currentUser.id && String(r.startTime || '').startsWith(selectedMonth));
             const monthRecordsMap = {};
@@ -3694,12 +3703,28 @@
             const today = getKstDateKey();
             return /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(v) && (v.startsWith(today) || v.startsWith(kstShiftDateKey(today, -1))) ? v : '';
         }
+        // 예상 급여가 무엇으로 계산됐는지 한 줄
+        function soloEstNote(est, signed) {
+            if (!est) return '급여 정보를 아직 불러오지 못했어요';
+            const leave = Number(est.leavePayoutTotal) || 0, monthly = est.wageType === 'monthly';
+            const plus = [!monthly && est.allowancePay - leave > 0 && '주휴수당', est.extraPay > 0 && (monthly ? '추가수당' : '가산수당'), leave > 0 && '연차수당'].filter(Boolean).join('·');
+            const base = monthly ? '월급제 · 이번 달 일할 계산' : `${signed ? '' : '기본 '}시급 ${(Number(est.wage) || 0).toLocaleString()}원`;
+            return (signed ? '' : '계약서 서명 전 · ') + base + (plus ? ` · ${plus} 포함` : monthly ? '' : ' 기준');
+        }
         function renderSoloStaffToday() {
             if (!currentUser || currentUser.role !== 'staff' || !document.getElementById('soloStaffToday')) return;
             document.getElementById('soloStaffName').textContent = currentUser.name;
             const text = id => document.getElementById(id).textContent;
-            const mk = getKstParts().monthKey;
-            const mins = attendanceList.filter(r => r.staffId === currentUser.id && String(r.startTime || '').startsWith(mk)).reduce((t, r) => t + getRecordMinutes(r), 0);
+            const { monthKey: mk, month } = getKstParts();
+            const monthRecs = attendanceList.filter(r => r.staffId === currentUser.id && String(r.startTime || '').startsWith(mk));
+            const mins = monthRecs.reduce((t, r) => t + getRecordMinutes(r), 0);
+            soloSetHtml('soloStaffWorkDays', `${new Set(monthRecs.map(r => r.startTime.slice(0, 10))).size}<small>일</small>`);
+            // V53.11: 예상 급여는 명세서와 같은 계산기로 구해 보여 주기만 함(저장·발송 없음)
+            let est = null;
+            try { est = generatePayslipDataByPeriod(currentUser.id, `${mk}-01`, getKstDateKey()); } catch (e) { console.warn('예상 급여 계산 실패:', e); }
+            document.getElementById('soloStaffEstMonth').textContent = `${month}월`;
+            soloSetHtml('soloStaffEstPay', `${Math.round(Number(est && est.totalPay) || 0).toLocaleString()}<small>원</small>`);
+            document.getElementById('soloStaffEstNote').textContent = soloEstNote(est, !!getLatestStaffContract(currentUser.id, true));
             soloSetHtml('soloStaffHours', `${Math.floor(mins / 60)}<small>시간</small> ${mins % 60}<small>분</small>`);
             const latest = typeof payslipSorted === 'function' ? payslipSorted()[0] : null;
             soloSetHtml('soloStaffPay', latest ? `${Math.round(Number(latest.payload && latest.payload.netPay) || 0).toLocaleString()}<small>원</small>` : '-');
@@ -7380,8 +7405,24 @@ body.sk [data-home-part="tabs"]>button.font-bold{background:var(--espresso)!impo
 .solo-today-hi{font-family:var(--serif)!important;font-weight:300!important;font-size:22px;letter-spacing:-.02em!important;color:var(--on-dark)!important;line-height:1.3}
 .solo-today-status{margin-top:10px;font-size:15px;font-weight:500;display:flex;align-items:center;gap:8px}
 .solo-today-status::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--apricot);flex-shrink:0}
-.solo-today-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
+.solo-today-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
 .solo-today-grid>div{min-width:0;background:var(--well);border:1px solid var(--rule-dark);border-radius:8px;padding:12px}
+/* V53.11: 예상 급여가 대표 숫자. 고양이는 카드 위에 걸터앉는 크기로 */
+.solo-today .solo-kpi-kok{position:absolute;right:24px;bottom:calc(100% - 9px);width:60px;height:56px}
+.solo-est{margin-top:16px;background:var(--well);border:1px solid var(--rule-dark);border-radius:12px;padding:16px}
+.solo-est-cap{font-size:14px;font-weight:500;color:var(--on-dark)}
+.solo-est-cap small,.solo-today-slip span small{font-size:11px;font-weight:500;color:var(--closing);border:1px solid var(--rule-dark);border-radius:6px;padding:1px 6px;margin-left:2px;white-space:nowrap}
+.solo-est-num{margin-top:4px;font-family:var(--serif);font-weight:400;font-size:40px;line-height:1.25;letter-spacing:-.02em;color:var(--apricot);white-space:nowrap}
+.solo-est-num.is-long{font-size:36px}
+.solo-est-num small{font-size:18px;margin-left:3px}
+.solo-est-note{margin-top:4px;font-size:13px;color:var(--on-dark)}
+.solo-est-fine{margin-top:10px;padding-top:10px;border-top:1px solid var(--rule-dark);font-size:11px;letter-spacing:-.02em;color:var(--closing)}
+.solo-today .solo-kpi-cap{font-size:12px;color:var(--closing)}
+.solo-today .solo-kpi-num{margin-top:2px;font-family:var(--serif);font-size:22px;line-height:1.35;white-space:nowrap}
+.solo-today .solo-kpi-num small{font-size:13px;margin-left:1px}
+.solo-today-slip{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;font-size:13px;color:var(--closing)}
+.solo-today-slip b{font-weight:500;font-size:15px;color:var(--on-dark);white-space:nowrap}
+.solo-today-slip b small{font-size:12px;margin-left:1px}
 .solo-punch{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 body.sk .solo-punch button{min-height:60px;border-radius:999px!important;font-size:17px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:transform .16s cubic-bezier(.22,1,.36,1),background-color .16s cubic-bezier(.22,1,.36,1)!important}
 body.sk .solo-punch button:active{transform:scale(.98)}
@@ -7436,7 +7477,9 @@ body.sk #staffContractAlert:has(#staffContractBtn.bg-red-500) h4::after{content:
 .sk .bg-gradient-to-r.from-amber-500:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){background-image:none!important;background-color:#1e1c18!important;color:#f4f1ec!important}
 @media (max-width:640px){
   .solo-today{padding:20px 16px 16px}
-  .solo-today-grid>div{padding:12px 8px}
+  .solo-today-grid>div{padding:10px 12px}
+  .solo-est{padding:14px 12px}
+  .solo-est-fine{letter-spacing:-.045em}
   .solo-wordmark{font-size:19px!important}
   .sk button.w-full[class*="py-3"]:where(:not(#contractPrintArea):not(#contractPrintArea *):not(#payslipPrintArea):not(#payslipPrintArea *):not(#prevContractPrintArea):not(#prevContractPrintArea *):not([data-sk-skip]):not([data-sk-skip] *)){min-height:48px}
 }
@@ -7482,7 +7525,7 @@ body.sk #staffContractAlert:has(#staffContractBtn.bg-red-500) h4::after{content:
         <button type="button" data-act="credit">크레딧<small id="v50CreditBal"></small></button>
         <a href="https://gagecockpit.com/" target="_blank" rel="noopener noreferrer">가계부 ↗</a>
         <button type="button" data-fn="logout">로그아웃</button>
-        <p class="v50-ver">근태관리 <span id="v50VerText">v53.10</span></p>
+        <p class="v50-ver">근태관리 <span id="v50VerText">v53.11</span></p>
     </nav>
 </div>
 
@@ -8545,7 +8588,7 @@ function v50FillContract(f) {
 
 /* ── V50.5: 새 배포 바로 반영 — 홈 화면 앱을 백그라운드에서 다시 열면 예전 화면이 메모리에 남아 있을 수 있음.
    돌아올 때(화면 보임·bfcache 복원) version.json(캐시 안 함)과 비교해서 다르면 새로 연다. 창·입력 중이면 끝날 때까지 기다림 ── */
-const APP_VERSION = 'v53.10';   // version.json 과 같이 올림 · V53.10: 직원 상세 [비밀번호 변경] · 바뀐 비번으로 초대문자 다시 보내기 · V53.9: 「평생 이용」은 서비스 운영 기간 동안이라는 뜻을 약관·안내에 명시 · V53.8: 본 화면·약관·결제 안내 문구를 유료 이용 사양으로 정리 · V53.7: 소개 페이지 무료 안내 문구 · V53.6: 무료 체험 7일 · 무료코드 14일 · 친구 초대 7일 · 코드 칸 하나로(가게콕핏과 같은 사양) · V53.5: 첫 화면 버튼 「구글 계정으로 시작하기」 · 구글 G 로고 · V53.4: 사장님 카카오 로그인 · V53.3: 퇴사 정산 때 마지막 주 주휴수당 빠지게 고침 · 퇴사/삭제 버튼을 이름 옆으로 · V53.2: 알바 퇴사 처리 · 퇴사자 보관 · 복직 · V53.1: 새 주소 staff.gagecockpit.com(가계부는 gagecockpit.com) · V53: Unslop 디자인 다듬기(겉모습만, 기능 무변경) · V52: 근태앱 평생이용 Google Play Billing(staff_lifetime_9900) 실제 결제 연결 · v51.1 변경(체험판 가게 정보 격리·알바 삭제 버튼·주소 예시 익명화) 포함
+const APP_VERSION = 'v53.11';   // version.json 과 같이 올림 · V53.11: 알바 첫 화면에 이번 달 예상 급여·근무일 · V53.10: 직원 상세 [비밀번호 변경] · 바뀐 비번으로 초대문자 다시 보내기 · V53.9: 「평생 이용」은 서비스 운영 기간 동안이라는 뜻을 약관·안내에 명시 · V53.8: 본 화면·약관·결제 안내 문구를 유료 이용 사양으로 정리 · V53.7: 소개 페이지 무료 안내 문구 · V53.6: 무료 체험 7일 · 무료코드 14일 · 친구 초대 7일 · 코드 칸 하나로(가게콕핏과 같은 사양) · V53.5: 첫 화면 버튼 「구글 계정으로 시작하기」 · 구글 G 로고 · V53.4: 사장님 카카오 로그인 · V53.3: 퇴사 정산 때 마지막 주 주휴수당 빠지게 고침 · 퇴사/삭제 버튼을 이름 옆으로 · V53.2: 알바 퇴사 처리 · 퇴사자 보관 · 복직 · V53.1: 새 주소 staff.gagecockpit.com(가계부는 gagecockpit.com) · V53: Unslop 디자인 다듬기(겉모습만, 기능 무변경) · V52: 근태앱 평생이용 Google Play Billing(staff_lifetime_9900) 실제 결제 연결 · v51.1 변경(체험판 가게 정보 격리·알바 삭제 버튼·주소 예시 익명화) 포함
 function v50Busy() {
     if (!document.getElementById('v50Drawer').hidden || !document.getElementById('v50Interview').hidden) return true;
     if ([...document.querySelectorAll('[id$="Modal"]')].some(m => !m.classList.contains('hidden'))) return true;

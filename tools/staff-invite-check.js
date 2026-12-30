@@ -121,6 +121,22 @@ const ok = (name, pass, info) => { if (!pass) fail++; console.log((pass ? 'PASS 
   x = await runReset(true);
   ok('체험 모드: 서버 호출 0 · 메모리만', !x.log.length && x.staff.loginCode === x.code && x.pw.s1 === 'newpass12', x);
 
+  // V53.11 알바 첫 화면 예상 급여: 화면 함수를 가짜 화면·가짜 계산기로 실행
+  const home = (records, gen) => {
+    const els = {}, el = id => els[id] = els[id] || { textContent: '', className: '', classList: { toggle() {} }, set innerHTML(h) { this.textContent = h.replace(/<[^>]+>/g, ''); } }, calls = [];
+    new Function('document', 'currentUser', 'attendanceList', 'getKstParts', 'getKstDateKey', 'getRecordMinutes', 'generatePayslipDataByPeriod', 'payslipSorted', 'getLatestStaffContract', 'soloPunchDraft', 'console',
+      cut('function soloSetHtml(', 'function renderSoloKpi(') + cut('function soloEstNote(', '// 큰 [⏰ 출근]') + '; renderSoloStaffToday();')(
+      { getElementById: el }, { role: 'staff', id: 's1', name: '민수' }, records, () => ({ monthKey: '2026-12', month: 12 }), () => '2026-12-17', r => r.minutes,
+      (...a) => { calls.push(a.join()); return gen(); }, () => [], () => ({ isStaffSigned: true }), () => '', { warn() {} });
+    return { calls, ...Object.fromEntries(['Pay', 'WorkDays', 'Hours', 'EstPay', 'EstNote'].map(k => [k, els['soloStaff' + k].textContent])) };
+  };
+  const rec = (startTime, minutes, staffId = 's1') => ({ staffId, startTime, minutes }), pay = o => () => ({ wageType: 'hourly', wage: 10320, extraPay: 0, allowancePay: 0, leavePayoutTotal: 0, totalPay: 0, ...o });
+  x = home([rec('2026-12-01T10:00', 120), rec('2026-12-01T18:00', 90), rec('2026-12-03T10:00', 60), rec('2026-11-30T10:00', 60), rec('2026-12-04T10:00', 60, 's2'), {}], pay({ totalPay: 1234567.4, allowancePay: 5 }));
+  ok('첫 화면: 같은 날 두 번 = 1일 · 이번 달 본인 기록만 · 1일~오늘로 계산', x.WorkDays === '2일' && x.Hours === '4시간 30분' && x.EstPay === '1,234,567원' && x.calls.join('|') === 's1,2026-12-01,2026-12-17' && x.EstNote === '시급 10,320원 · 주휴수당 포함', x);
+  ok('첫 화면: 기록 없음·계산 실패도 0', [pay(), () => null, () => { throw new Error('x'); }, pay({ totalPay: NaN })].every(g => (h => h.WorkDays === '0일' && h.Hours === '0시간 0분' && h.EstPay === '0원' && h.Pay === '-')(home([], g))));
+  ok('첫 화면: 월급제 문구', home([], pay({ wageType: 'monthly' })).EstNote === '월급제 · 이번 달 일할 계산');
+  ok('첫 화면: 예상 금액 안내 · 저장하지 않음', one('출퇴근 기록 기준 예상 금액 · 확정은 사장님이 보낸 명세서 기준') && !/getDBRef|payslipList/.test(cut('function soloEstNote(', '// 큰 [⏰ 출근]')));
+
   const v = JSON.parse(fs.readFileSync(root + 'version.json', 'utf8')).version;
   ok('버전 세 곳 같음', one(`const APP_VERSION = '${v}';`) && one(`id="v50VerText">${v}<`), v);
 
