@@ -248,16 +248,23 @@
                         <span id="soloStaffContractPill" class="solo-pill is-none">계약서 없음</span>
                     </div>
                     <p id="soloStaffTodayStatus" class="solo-today-status">아직 출근 기록이 없어요</p>
-                    <!-- V53.11: 이번 달 1일~오늘 출퇴근 기록으로 계산한 예상액(화면 표시만, 저장·발송 없음) -->
+                    <!-- V53.12: 입사일·급여일 기준 급여 주기를 ‹ › 로 넘겨 봄. 예상액은 화면 표시만(저장·발송 없음) -->
                     <div class="solo-est">
-                        <p class="solo-est-cap"><span id="soloStaffEstMonth">이번 달</span> 지금까지 쌓인 예상 급여 <small>세전</small></p>
+                        <div class="solo-cycle">
+                            <button type="button" id="soloCyclePrev" onclick="soloCycleMove(1)" aria-label="이전 급여 주기" disabled>‹</button>
+                            <div aria-live="polite"><p id="soloCycleRange" class="solo-cycle-range"></p><p id="soloCycleSub" class="solo-cycle-sub"></p></div>
+                            <button type="button" id="soloCycleNext" onclick="soloCycleMove(-1)" aria-label="다음 급여 주기" disabled>›</button>
+                        </div>
+                        <button type="button" id="soloCycleToday" class="solo-cycle-btn" onclick="soloCycleMove(0)" hidden>이번 주기로</button>
+                        <p id="soloCycleCap" class="solo-est-cap">지금까지 쌓인 예상 급여 <small>세전</small></p>
                         <p id="soloStaffEstPay" class="solo-est-num">0<small>원</small></p>
                         <p id="soloStaffEstNote" class="solo-est-note"></p>
-                        <p class="solo-est-fine">출퇴근 기록 기준 예상 금액 · 확정은 사장님이 보낸 명세서 기준</p>
+                        <button type="button" id="soloCycleSlipBtn" class="solo-cycle-btn" onclick="openPayslipSnapshot(this.dataset.id)" hidden>명세서 보기</button>
+                        <p id="soloCycleFine" class="solo-est-fine">출퇴근 기록 기준 예상 금액 · 확정은 사장님이 보낸 명세서 기준</p>
                     </div>
                     <div class="solo-today-grid">
-                        <div><p class="solo-kpi-cap">이번 달 근무일</p><p id="soloStaffWorkDays" class="solo-kpi-num">0<small>일</small></p></div>
-                        <div><p class="solo-kpi-cap">이번 달 근무시간</p><p id="soloStaffHours" class="solo-kpi-num">0<small>시간</small> 0<small>분</small></p></div>
+                        <div><p class="solo-kpi-cap">근무일</p><p id="soloStaffWorkDays" class="solo-kpi-num">0<small>일</small></p></div>
+                        <div><p class="solo-kpi-cap">근무시간</p><p id="soloStaffHours" class="solo-kpi-num">0<small>시간</small> 0<small>분</small></p></div>
                     </div>
                     <p class="solo-today-slip"><span>최근 받은 명세서 <small>확정 · 실수령</small></span><b id="soloStaffPay">-</b></p>
                 </div>
@@ -1222,10 +1229,19 @@
 </div>
 <div class="grid grid-cols-2 gap-2">
                             <div>
-                                <label class="block font-semibold text-gray-700 mb-0.5">임금 지급일</label>
-                                <input type="text" id="contractPayDay" value="매월 말일 지급" oninput="updateContractPreview()" class="w-full border border-gray-300 rounded p-2">
+                                <label for="contractPayCycle" class="block font-semibold text-gray-700 mb-0.5">지급 주기</label>
+                                <select id="contractPayCycle" onchange="updatePayCycleHint()" class="w-full border border-gray-300 rounded p-2 bg-white">
+                                    <option value="monthly">매월 지급</option>
+                                    <option value="weekly">매주 지급</option>
+                                    <option value="biweekly">격주 지급</option>
+                                </select>
                             </div>
                             <div>
+                                <label for="contractPayDay" class="block font-semibold text-gray-700 mb-0.5">임금 지급일</label>
+                                <input type="text" id="contractPayDay" value="매월 말일 지급" oninput="updateContractPreview()" aria-describedby="contractPayDayHint" class="w-full border border-gray-300 rounded p-2">
+                            </div>
+                            <p id="contractPayDayHint" class="col-span-2 text-[11px] text-gray-500"></p>
+                            <div class="col-span-2">
                                 <label class="block font-semibold text-gray-700 mb-0.5">지급 방법</label>
                                 <select id="contractPayMethod" onchange="updateContractPreview()" class="w-full border border-gray-300 rounded p-2">
                                     <option value="계좌이체">계좌이체</option>
@@ -2581,6 +2597,7 @@
         function loginAdminKakao() { soloSns.start({ intent: 'login', back: 'index.html', onErr: m => alert(m) }); }
 
         function showDashboard() {
+            soloCycleReset();
             try { localStorage.setItem('last_login_name', currentUser.name || ''); } catch (_) {}
             document.getElementById('loginSection').classList.add('hidden');
             document.getElementById('userInfoHeader').classList.remove('hidden');
@@ -2600,6 +2617,7 @@
         async function logout() {
             stopRealtimeListeners();
             currentUser = null;
+            soloCycleReset();
             await auth.signOut();
             showLoginOnly();
             document.getElementById('staffPassword').value = '';
@@ -3008,9 +3026,58 @@
         }
         function escapeLeaveHtml(value) { return String(value ?? '').replace(/[&<>\"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[ch])); }
         function addLeaveMonthsClamped(dateText, months) { const [y,m,d]=dateText.split('-').map(Number); const first=new Date(y,m-1+months,1,12); const last=new Date(first.getFullYear(),first.getMonth()+1,0).getDate(); first.setDate(Math.min(d,last)); return first; }
+        // 입사일이 적힌 계약서: 서명된 계약서 중 근무 시작일이 가장 이른 것(없으면 최근 계약서)
+        function getHireContract(staffId) {
+            const signed = contractList.filter(c=>c.staffId===staffId && c.isStaffSigned===true && (c.startDate || c.contractDate)).sort((a,b)=>String(a.startDate||a.contractDate).localeCompare(String(b.startDate||b.contractDate)));
+            return signed[0] || getLatestStaffContract(staffId,false);
+        }
+        function getStaffHireDate(staffId) {
+            const c = getHireContract(staffId), d = c?.startDate || c?.contractDate || '';
+            return /^(19|20)\d{2}-\d{2}-\d{2}$/.test(d) ? d : '';
+        }
+        /* ===== V53.12 급여 주기: [직전 급여일 다음 날 ~ 이번 급여일], 첫 주기는 입사일부터. 날짜는 모두 KST 'YYYY-MM-DD' 문자열 ===== */
+        function payDayWord(text) {
+            const t = String(text || '');
+            return /격주/.test(t) ? 'biweekly' : /매주/.test(t) ? 'weekly' : /매월|말일|\d\s*일/.test(t) ? 'monthly' : '';
+        }
+        // 지급 주기 칸이 없는 예전 계약서는 지급일 글에서 알아냄. 월급제는 늘 매월
+        function contractPayCycle(c) { return !c || c.wageType === 'monthly' ? 'monthly' : (c.payCycle || payDayWord(c.payDay) || 'monthly'); }
+        // start 가 속한 주기의 마지막 날(급여일)
+        function payCycleEnd(start, cycle, payDay, first) {
+            const t = String(payDay || '');
+            if (cycle !== 'monthly') {
+                const w = t.match(/([일월화수목금토])요일/) || t.match(/(?:매주|격주)\s*([일월화수목금토])(?![가-힣])/), len = cycle === 'weekly' ? 7 : 14;
+                if (!w || (cycle === 'biweekly' && !first)) return kstShiftDateKey(start, len - 1);
+                return kstShiftDateKey(start, ('일월화수목금토'.indexOf(w[1]) - new Date(start + 'T12:00:00Z').getUTCDay() + 7) % 7);
+            }
+            const m = t.match(/(\d{1,2})\s*일(?:에)?\s*지급/) || (/말일/.test(t) ? null : t.match(/(\d{1,2})\s*일/)), n = m && +m[1] >= 1 && +m[1] <= 31 ? +m[1] : 31;
+            const [y, mo, d] = start.split('-').map(Number), p2 = v => String(v).padStart(2, '0');
+            const endOf = (yy, mm) => { const x = new Date(Date.UTC(yy, mm, 0)); return `${x.getUTCFullYear()}-${p2(x.getUTCMonth() + 1)}-${p2(Math.min(n, x.getUTCDate()))}`; };
+            const end = endOf(y, mo);
+            return start <= end ? end : endOf(y, mo + 1);
+        }
+        // 입사 첫 주기 ~ 오늘이 속한 주기. 입사일을 모르면(또는 아직 입사 전이면) 달력 월 최근 6개월
+        function getStaffPayCycles(staffId, todayKey = getKstDateKey()) {
+            const c = getLatestStaffContract(staffId, true) || getLatestStaffContract(staffId, false), hire = getStaffHireDate(staffId), known = !!hire && hire <= todayKey;
+            const cycle = known ? contractPayCycle(c) : 'monthly', payDay = known ? c.payDay : '', out = [];
+            const [y, m] = todayKey.split('-').map(Number);
+            let start = known ? hire : new Date(Date.UTC(y, m - 6, 1)).toISOString().slice(0, 10);
+            while (start <= todayKey) {
+                const end = payCycleEnd(start, cycle, payDay, !out.length);
+                out.push({ start, end, unit: cycle === 'monthly' ? 'month' : 'week', index: out.length + 1, isCurrent: end >= todayKey });
+                start = kstShiftDateKey(end, 1);
+            }
+            return out;
+        }
+        // 월급 일할 계산 구간: 정산 기간 중 입사일부터 퇴사일까지만. 겹치는 날이 없으면 none
+        function monthlyPayRange(staffId, startDate, endDate) {
+            if (!startDate || !endDate) return { from: startDate, to: endDate, none: false };
+            const hire = getStaffHireDate(staffId), out = (staffList.find(s => s.id === staffId) || {}).resignedAt || '';
+            const from = hire > startDate ? hire : startDate, to = out && out < endDate ? out : endDate;
+            return { from, to, none: from > to };
+        }
         function getLeaveServiceInfo(staff) {
-            const signed = contractList.filter(c=>c.staffId===staff.id && c.isStaffSigned===true && (c.startDate || c.contractDate)).sort((a,b)=>String(a.startDate||a.contractDate).localeCompare(String(b.startDate||b.contractDate)));
-            const contract = signed[0] || getLatestStaffContract(staff.id,false);
+            const contract = getHireContract(staff.id);
             const latestSigned = getLatestStaffContract(staff.id,true) || contract;
             const startDate = contract?.startDate || contract?.contractDate || '';
             const weeklyHours = getContractWeeklyHours(staff);
@@ -3708,31 +3775,70 @@
             if (!est) return '급여 정보를 아직 불러오지 못했어요';
             const leave = Number(est.leavePayoutTotal) || 0, monthly = est.wageType === 'monthly';
             const plus = [!monthly && est.allowancePay - leave > 0 && '주휴수당', est.extraPay > 0 && (monthly ? '추가수당' : '가산수당'), leave > 0 && '연차수당'].filter(Boolean).join('·');
-            const base = monthly ? '월급제 · 이번 달 일할 계산' : `${signed ? '' : '기본 '}시급 ${(Number(est.wage) || 0).toLocaleString()}원`;
+            const base = monthly ? '월급제 · 일할 계산' : `${signed ? '' : '기본 '}시급 ${(Number(est.wage) || 0).toLocaleString()}원`;
             return (signed ? '' : '계약서 서명 전 · ') + base + (plus ? ` · ${plus} 포함` : monthly ? '' : ' 기준');
         }
+        // V53.12 첫 화면 급여 주기: 0 = 현재 주기, 1 = 한 주기 전 …
+        let soloCycleOffset = 0, soloCycleFrom = '';
+        function soloCycleReset() { soloCycleOffset = 0; soloCycleFrom = ''; }
+        function soloCycleMove(step) {
+            soloCycleOffset = step ? soloCycleOffset + step : 0;
+            renderSoloStaffToday();
+            if (soloCycleLoadState(soloCycleFrom)) ensureAttendanceFrom(attShiftDays(soloCycleFrom, -ATTENDANCE_MARGIN_DAYS)).then(renderSoloStaffToday);
+        }
+        // 그 주기 근무기록이 아직 없으면 보여 줄 말, 다 있으면 ''
+        function soloCycleLoadState(start) {
+            const need = attShiftDays(start, -ATTENDANCE_MARGIN_DAYS);
+            if (!attendanceCtx || attendanceFullLoaded || !attendanceLoadedFrom || need >= attendanceLoadedFrom) return '';
+            return attendanceFailedNeed && need >= attendanceFailedNeed ? '지난 근무기록을 불러오지 못했어요. 새로고침해 주세요' : '지난 근무기록을 불러오는 중이에요…';
+        }
+        // 그 주기의 확정 명세서: 기간이 똑같은 것 → (지난 주기만) 끝나는 날이 주기 안에 든 것 중 최근 것
+        // 현재 주기에 옛 기간 명세서를 붙이면 지금 쌓이는 금액이 가려지므로 똑같은 기간만 인정
+        function soloCycleSlip(cycle) {
+            const mine = payslipSorted(currentUser.id).filter(p => p.payload);
+            return mine.find(p => p.periodStart === cycle.start && p.periodEnd === cycle.end)
+                || (cycle.isCurrent ? null : mine.find(p => cycle.start <= p.periodEnd && p.periodEnd <= cycle.end)) || null;
+        }
+        document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') renderSoloStaffToday(); });   // 켜 둔 채 급여일이 지나도 새 주기로
         function renderSoloStaffToday() {
             if (!currentUser || currentUser.role !== 'staff' || !document.getElementById('soloStaffToday')) return;
             document.getElementById('soloStaffName').textContent = currentUser.name;
             const text = id => document.getElementById(id).textContent;
-            const { monthKey: mk, month } = getKstParts();
-            const monthRecs = attendanceList.filter(r => r.staffId === currentUser.id && String(r.startTime || '').startsWith(mk));
-            const mins = monthRecs.reduce((t, r) => t + getRecordMinutes(r), 0);
-            soloSetHtml('soloStaffWorkDays', `${new Set(monthRecs.map(r => r.startTime.slice(0, 10))).size}<small>일</small>`);
-            // V53.11: 예상 급여는 명세서와 같은 계산기로 구해 보여 주기만 함(저장·발송 없음)
+            const today = getKstDateKey(), cycles = getStaffPayCycles(currentUser.id, today);
+            soloCycleOffset = Math.max(0, Math.min(soloCycleOffset, cycles.length - 1));
+            const cycle = cycles[cycles.length - 1 - soloCycleOffset], md = v => `${Number(v.slice(5, 7))}.${Number(v.slice(8, 10))}`;
+            const terms = getLatestStaffContract(currentUser.id, true) || getLatestStaffContract(currentUser.id, false), hired = getStaffHireDate(currentUser.id);
+            document.getElementById('soloCycleRange').textContent = `${md(cycle.start)} ~ ${md(cycle.end)}`;
+            document.getElementById('soloCycleSub').textContent = (cycle.end.slice(0, 4) < today.slice(0, 4) ? `${cycle.end.slice(0, 4)}년 · ` : '')
+                + (hired && hired <= today ? `${cycle.index}번째 ${{ monthly: '달', weekly: '주', biweekly: '격주' }[contractPayCycle(terms)]}${terms.payDay ? ` · ${terms.payDay}` : ''}` : '달력 월 기준');
+            document.getElementById('soloCyclePrev').disabled = soloCycleOffset >= cycles.length - 1;
+            document.getElementById('soloCycleNext').disabled = cycle.isCurrent;
+            document.getElementById('soloCycleToday').hidden = cycle.isCurrent;
+            soloCycleFrom = cycle.start;
+
+            const slip = soloCycleSlip(cycle), until = cycle.isCurrent ? today : cycle.end;   // 현재 주기는 오늘까지만(월급제가 첫날부터 전액으로 보이지 않게)
+            const load = slip ? '' : soloCycleLoadState(cycle.start);
+            const own = attendanceList.filter(r => r.staffId === currentUser.id && r.startTime && isRecordInDateRange(r.startTime, cycle.start, until));
+            const shown = slip && Array.isArray(slip.payload.records) && slip.payload.records.length ? slip.payload.records : own;
+            const mins = shown.reduce((t, r) => t + getRecordMinutes(r), 0);
+            soloSetHtml('soloStaffWorkDays', load ? '-' : `${new Set(shown.map(r => String(r.startTime).slice(0, 10))).size}<small>일</small>`);
+            soloSetHtml('soloStaffHours', load ? '-' : `${Math.floor(mins / 60)}<small>시간</small> ${mins % 60}<small>분</small>`);
+            // 예상 급여는 명세서와 같은 계산기로 구해 보여 주기만 함(저장·발송 없음)
             let est = null;
-            try { est = generatePayslipDataByPeriod(currentUser.id, `${mk}-01`, getKstDateKey()); } catch (e) { console.warn('예상 급여 계산 실패:', e); }
-            document.getElementById('soloStaffEstMonth').textContent = `${month}월`;
-            soloSetHtml('soloStaffEstPay', `${Math.round(Number(est && est.totalPay) || 0).toLocaleString()}<small>원</small>`);
-            document.getElementById('soloStaffEstNote').textContent = soloEstNote(est, !!getLatestStaffContract(currentUser.id, true));
-            soloSetHtml('soloStaffHours', `${Math.floor(mins / 60)}<small>시간</small> ${mins % 60}<small>분</small>`);
+            if (!slip && !load) try { est = generatePayslipDataByPeriod(currentUser.id, cycle.start, until); } catch (e) { console.warn('예상 급여 계산 실패:', e); }
+            soloSetHtml('soloCycleCap', slip ? '확정 · 실수령' : `${cycle.isCurrent ? '지금까지 쌓인 ' : ''}예상 급여 <small>세전</small>`);
+            soloSetHtml('soloStaffEstPay', load ? '-' : `${(slip ? payslipNet(slip) : Math.round(Number(est && est.totalPay) || 0)).toLocaleString()}<small>원</small>`);
+            document.getElementById('soloStaffEstNote').textContent = slip ? `사장님 명세서 ${md(slip.periodStart)} ~ ${md(slip.periodEnd)}` : load || soloEstNote(est, !!getLatestStaffContract(currentUser.id, true));
+            document.getElementById('soloCycleFine').hidden = !!slip;
+            const slipBtn = document.getElementById('soloCycleSlipBtn');
+            slipBtn.hidden = !slip; slipBtn.dataset.id = slip ? slip.id : '';
             const latest = typeof payslipSorted === 'function' ? payslipSorted()[0] : null;
             soloSetHtml('soloStaffPay', latest ? `${Math.round(Number(latest.payload && latest.payload.netPay) || 0).toLocaleString()}<small>원</small>` : '-');
             const contract = getLatestStaffContract(currentUser.id, false);
             const pill = document.getElementById('soloStaffContractPill');
             pill.textContent = !contract ? '계약서 없음' : contract.isStaffSigned ? '서명 완료' : '서명 필요';
             pill.className = 'solo-pill' + (!contract ? ' is-none' : contract.isStaffSigned ? '' : ' is-need');
-            const today = getKstDateKey(), clock = v => String(v || '').slice(11, 16);
+            const clock = v => String(v || '').slice(11, 16);
             const recs = attendanceList.filter(r => r.staffId === currentUser.id && String(r.startTime || '').startsWith(today))
                 .sort((a, b) => String(a.startTime).localeCompare(String(b.startTime)));
             const draft = soloPunchDraft();
@@ -4157,6 +4263,16 @@
             document.getElementById('hourlyWageFields')?.classList.toggle('hidden', monthly);
             document.getElementById('monthlyWageFields')?.classList.toggle('hidden', !monthly);
             updateMonthlyWagePreview();
+            updatePayCycleHint();
+        }
+        // V53.12 지급 주기: 월급제는 매월만. 지급일은 자유 입력 그대로 두고 예시만 바꿈
+        const PAY_DAY_HINT = { monthly: '예: 매월 10일 지급 · 매월 말일 지급', weekly: '예: 매주 월요일 지급', biweekly: '예: 격주 월요일 지급' };
+        function updatePayCycleHint() {
+            const sel = document.getElementById('contractPayCycle'), monthly = getContractWageType() === 'monthly';
+            sel.disabled = monthly;
+            if (monthly) sel.value = 'monthly';
+            document.getElementById('contractPayDay').placeholder = PAY_DAY_HINT[sel.value];
+            document.getElementById('contractPayDayHint').textContent = PAY_DAY_HINT[sel.value] + (monthly ? ' (월급제는 매월 지급만 돼요)' : '');
         }
         function getMonthlyWageMode() {
             return document.querySelector('input[name="monthlyWageMode"]:checked')?.value || 'simple';
@@ -4286,6 +4402,8 @@
             document.getElementById('contractWage').value = staff.wage;
             document.getElementById('contractWageType').value = 'hourly';
             document.getElementById('contractMonthlyBase').value = '해당없음 (시급제)';
+            document.getElementById('contractPayCycle').value = 'monthly';
+            if (/^(week|biweek)ly$/.test(payDayWord(document.getElementById('contractPayDay').value))) document.getElementById('contractPayDay').value = '매월 말일 지급';   // 앞 직원에게 적은 매주·격주가 남지 않게
             ['monthlyBasePayInput','monthlyMealAllowance','monthlyTransportAllowance','monthlyPositionAllowance','monthlyFixedOvertimePay','monthlyFixedOvertimeHours'].forEach(id => { const el=document.getElementById(id); if(el) el.value='0'; });
             ['monthlyMealOrdinaryCheck','monthlyTransportOrdinaryCheck','monthlyPositionOrdinaryCheck'].forEach(id => { const el=document.getElementById(id); if(el) el.checked=true; });
             document.getElementById('monthlySimpleTotal').value = '0';
@@ -4324,6 +4442,7 @@
                 document.getElementById('contractTask').value = previous.task || document.getElementById('contractTask').value;
                 document.getElementById('contractMonthlyBase').value = previous.monthlyBase || '해당없음 (시급제)';
                 document.getElementById('contractPayDay').value = previous.payDay || '매월 말일 지급';
+                document.getElementById('contractPayCycle').value = contractPayCycle(previous);
                 document.getElementById('contractPayMethod').value = previous.payMethod || '계좌이체';
                 document.getElementById('contractWage').value = terms?.wage || previous.wage || staff.wage;
                 document.getElementById('contractWageType').value = previous.wageType || 'hourly';
@@ -4423,6 +4542,10 @@
             if (wageType === 'monthly' && (monthlyValues.base <= 0 || monthlyValues.divisor <= 0)) return alert(monthlyValues.mode === 'simple' ? '월 급여 총액과 통상임금 산정시간을 올바르게 입력해주세요.' : '월급제 기본급과 통상임금 산정시간을 올바르게 입력해주세요.');
             if (wageType === 'monthly' && monthlyValues.fixedHours > 0 && monthlyValues.fixedOT <= 0) return alert('고정 연장근로 약정시간을 입력했다면 고정 연장근로수당도 입력해야 합니다.');
 
+            const payCycle = document.getElementById('contractPayCycle').value, payWord = payDayWord(document.getElementById('contractPayDay').value);
+            if (wageType === 'monthly' && payCycle !== 'monthly') { updatePayCycleHint(); return alert('월급제는 매월 지급만 할 수 있어서 지급 주기를 매월로 바꿨어요. 임금 지급일을 확인한 뒤 다시 저장해 주세요.'); }
+            if (payWord && payWord !== payCycle) return alert(`지급 주기와 임금 지급일이 서로 달라요. 임금 지급일을 맞춰 주세요. (${PAY_DAY_HINT[payCycle]})`);
+
             const startClock = document.getElementById('contractStartTime').value;
             const endClock = document.getElementById('contractEndTime').value;
             const toMinutes = value => { const [h,m] = String(value || '').split(':').map(Number); return h*60+(m||0); };
@@ -4490,6 +4613,7 @@
                 monthlyOrdinaryHours: wageType === 'monthly' ? monthlyValues.divisor : 209,
                 monthlyContractTotal: wageType === 'monthly' ? monthlyValues.total : 0,
                 payDay: document.getElementById('contractPayDay').value,
+                payCycle,
                 payMethod: document.getElementById('contractPayMethod').value,
                 contractDate: startDate,
                 ownerSignImgData: document.getElementById('ownerCanvas').toDataURL(),
@@ -4767,9 +4891,10 @@
                 const monthlyTotal = monthBase + meal + transport + position + fixedOT;
                 // 월급제는 선택한 기간이 여러 달에 걸쳐도 월별 달력 일수 기준으로 비례 계산한다.
                 let prorated = 0;
+                const payRange = monthlyPayRange(staffId, startDate, endDate);
                 if (startDate && endDate) {
-                    const cursor = new Date(`${startDate}T12:00:00`);
-                    const finish = new Date(`${endDate}T12:00:00`);
+                    const cursor = new Date(`${payRange.from}T12:00:00`);
+                    const finish = new Date(`${payRange.to}T12:00:00`);
                     if (!Number.isNaN(cursor.getTime()) && !Number.isNaN(finish.getTime()) && cursor <= finish) {
                         while (cursor <= finish) {
                             const y = cursor.getFullYear(), m = cursor.getMonth();
@@ -4782,7 +4907,7 @@
                         }
                     }
                 }
-                const amount = Math.round(prorated || monthlyTotal);
+                const amount = Math.round(startDate && endDate ? prorated : monthlyTotal);
                 const fixedOTProrated = monthlyTotal > 0 ? Math.round(amount * fixedOT / monthlyTotal) : 0;
                 const ordinaryMonthly = monthBase
                     + (contract.monthlyMealOrdinary !== false ? meal : 0)
@@ -4794,7 +4919,7 @@
                 const premium = isOver5
                     ? calculateMonthlyPremiums(attendanceList.filter(r => r.staffId === staffId), contract, Number(effectiveTerms.wage)||0, startDate, endDate)
                     : { overtimeMinutes:0, nightMinutes:0, holidayMinutes:0, holidayOver8Minutes:0, overtimePay:0, nightPay:0, holidayPay:0, statutoryRequired:0 };
-                const payableExtra = isOver5 ? Math.max(fixedOTProrated, premium.statutoryRequired) : fixedOTProrated;
+                const payableExtra = payRange.none ? 0 : isOver5 ? Math.max(fixedOTProrated, premium.statutoryRequired) : fixedOTProrated;
                 payslipBasePay = Math.max(0, amount - fixedOTProrated);
                 payslipExtraPay = payableExtra;
                 payslipAllowancePay = leavePayoutTotal;
@@ -4806,7 +4931,7 @@
                 const wageComponentNote = contract.monthlyWageMode === 'simple'
                     ? `월 급여 총액 ${monthBase.toLocaleString()}원(항목 구분 없음). `
                     : `월 기본급 ${monthBase.toLocaleString()}원 · 식대 ${meal.toLocaleString()}원 · 교통비 ${transport.toLocaleString()}원 · 직책수당 ${position.toLocaleString()}원 · 고정 연장근로수당 ${fixedOTProrated.toLocaleString()}원(월 약정 ${fixedHours}시간, 정산기간 비례). `;
-                payslipNote = wageComponentNote + `통상임금 산입 월액 ${ordinaryMonthly.toLocaleString()}원 / 통상시급 ${Math.round(ordinaryHourly).toLocaleString()}원. ` +
+                payslipNote = (payRange.none ? '정산 기간에 근무 기간이 겹치지 않아 월급은 0원입니다. ' : payRange.from !== startDate || payRange.to !== endDate ? `월급은 근무 기간(${payRange.from} ~ ${payRange.to})만큼 일할 계산했습니다. ` : '') + wageComponentNote + `통상임금 산입 월액 ${ordinaryMonthly.toLocaleString()}원 / 통상시급 ${Math.round(ordinaryHourly).toLocaleString()}원. ` +
                     (isOver5
                         ? `근로시간별 법정수당: 연장 ${hours(premium.overtimeMinutes)} ${premium.overtimePay.toLocaleString()}원 + 야간 ${hours(premium.nightMinutes)} ${premium.nightPay.toLocaleString()}원 + 계약상 주휴일 근로 ${hours(premium.holidayMinutes)} ${premium.holidayPay.toLocaleString()}원 = ${premium.statutoryRequired.toLocaleString()}원. 고정 연장수당과 비교한 추가 지급액 ${topUp.toLocaleString()}원. `
                         : '5인 미만 사업장으로 법정 가산수당은 자동 산출하지 않았습니다. 실제 추가 근로에 대한 기본 임금 및 별도 약정수당은 계약과 근로기록을 확인해야 합니다. ') +
@@ -5654,8 +5779,9 @@ generatePayslipDataByPeriod = function (staffId, startDate, endDate, options) {
     if (!d) return d;
     const c = getLatestStaffContract(staffId, true) || getLatestStaffContract(staffId, false) || {};
     d.grossPay = d.totalPay;
-    const mealFree = (c.wageType === 'monthly' && c.monthlyMealTaxFree !== false)
-        ? Math.min(Number(c.monthlyMealAllowance || 0), INSURANCE_RATES.mealTaxFreeLimit) * monthlyProrateRatio(startDate, endDate) : 0;
+    const range = monthlyPayRange(staffId, startDate, endDate);   // 비과세 식대도 월급과 같은 구간만큼
+    const mealFree = (c.wageType === 'monthly' && c.monthlyMealTaxFree !== false && !range.none)
+        ? Math.min(Number(c.monthlyMealAllowance || 0), INSURANCE_RATES.mealTaxFreeLimit) * monthlyProrateRatio(range.from, range.to) : 0;
     d.deductions = calculateDeductions(c, d.grossPay, mealFree);
     d.netPay = d.grossPay - d.deductions.employeeTotal;
     return d;
@@ -5777,6 +5903,7 @@ function attendanceNeededFrom() {
         if (kind === 'd' && /^\d{4}-\d{2}-\d{2}$/.test(v)) vals.push(v);
         if (kind === 'm' && /^\d{4}-\d{2}$/.test(v)) vals.push(v + '-01');
     });
+    if (currentUser.role === 'staff' && soloCycleFrom) vals.push(soloCycleFrom);   // 첫 화면에서 보고 있는 급여 주기
     if (!vals.length) return null;
     return attShiftDays(vals.sort()[0], -ATTENDANCE_MARGIN_DAYS);
 }
@@ -6232,7 +6359,7 @@ function buildStaffDemoData() {
             monthlyMealAllowance: 0, monthlyTransportAllowance: 0, monthlyPositionAllowance: 0,
             monthlyMealOrdinary: true, monthlyTransportOrdinary: true, monthlyPositionOrdinary: true,
             monthlyFixedOvertimePay: 0, monthlyFixedOvertimeHours: 0, monthlyOrdinaryHours: 209, monthlyContractTotal: 0,
-            payDay: '매월 10일 지급', payMethod: '계좌이체', contractDate: monthStart,
+            payDay: '매월 10일 지급', payCycle: 'monthly', payMethod: '계좌이체', contractDate: monthStart,
             ownerSignImgData: ownerSign, staffSignImgData: signed ? staffSign : '', isStaffSigned: !!signed,
             ...(signed ? { signedAt: nowIso } : {}),
             isAmendment: false, previousContractId: null, scheduleDays: staff.scheduleDays.slice(), createdAt: `${monthStart}T09:00:00.000Z` };
@@ -6289,6 +6416,7 @@ function exitStaffDemoMode() {
     try { stopRealtimeListeners(); } catch (_) {}
     leaveList = []; contractsLoaded = false; activePayslipData = null; currentActiveContract = null; contractChangeContext = null;
     currentUser = null;
+    soloCycleReset();
     ownerUid = localStorage.getItem('connected_store_code') || null;
     if (wasDemo && __demoSavedLeaveSize) leaveBusinessSize = __demoSavedLeaveSize;
     __demoSavedLeaveSize = null;
@@ -7410,6 +7538,16 @@ body.sk [data-home-part="tabs"]>button.font-bold{background:var(--espresso)!impo
 /* V53.11: 예상 급여가 대표 숫자. 고양이는 카드 위에 걸터앉는 크기로 */
 .solo-today .solo-kpi-kok{position:absolute;right:24px;bottom:calc(100% - 9px);width:60px;height:56px}
 .solo-est{margin-top:16px;background:var(--well);border:1px solid var(--rule-dark);border-radius:12px;padding:16px}
+.solo-cycle{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--rule-dark);text-align:center}
+.solo-cycle>div{min-width:0;flex:1}
+.solo-cycle button{flex-shrink:0;width:44px;height:44px;border-radius:50%;border:1px solid var(--rule-dark);background:var(--espresso);color:var(--on-dark);font-size:24px;line-height:1;padding-bottom:4px}
+.solo-cycle button:disabled{opacity:.3}
+.solo-cycle-range{font-family:var(--serif);font-size:22px;line-height:1.3;color:var(--on-dark);white-space:nowrap}
+.solo-cycle-sub{font-size:12px;color:var(--closing)}
+.solo-cycle-btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--brass);color:var(--on-dark);font-size:14px;font-weight:500}
+#soloCycleToday{display:block;margin:0 auto 12px}
+#soloCycleSlipBtn{margin-top:10px}
+#soloCycleToday[hidden],#soloCycleSlipBtn[hidden]{display:none}
 .solo-est-cap{font-size:14px;font-weight:500;color:var(--on-dark)}
 .solo-est-cap small,.solo-today-slip span small{font-size:11px;font-weight:500;color:var(--closing);border:1px solid var(--rule-dark);border-radius:6px;padding:1px 6px;margin-left:2px;white-space:nowrap}
 .solo-est-num{margin-top:4px;font-family:var(--serif);font-weight:400;font-size:40px;line-height:1.25;letter-spacing:-.02em;color:var(--apricot);white-space:nowrap}
@@ -7525,7 +7663,7 @@ body.sk #staffContractAlert:has(#staffContractBtn.bg-red-500) h4::after{content:
         <button type="button" data-act="credit">크레딧<small id="v50CreditBal"></small></button>
         <a href="https://gagecockpit.com/" target="_blank" rel="noopener noreferrer">가계부 ↗</a>
         <button type="button" data-fn="logout">로그아웃</button>
-        <p class="v50-ver">근태관리 <span id="v50VerText">v53.11</span></p>
+        <p class="v50-ver">근태관리 <span id="v50VerText">v53.12</span></p>
     </nav>
 </div>
 
@@ -8588,7 +8726,7 @@ function v50FillContract(f) {
 
 /* ── V50.5: 새 배포 바로 반영 — 홈 화면 앱을 백그라운드에서 다시 열면 예전 화면이 메모리에 남아 있을 수 있음.
    돌아올 때(화면 보임·bfcache 복원) version.json(캐시 안 함)과 비교해서 다르면 새로 연다. 창·입력 중이면 끝날 때까지 기다림 ── */
-const APP_VERSION = 'v53.11';   // version.json 과 같이 올림 · V53.11: 알바 첫 화면에 이번 달 예상 급여·근무일 · V53.10: 직원 상세 [비밀번호 변경] · 바뀐 비번으로 초대문자 다시 보내기 · V53.9: 「평생 이용」은 서비스 운영 기간 동안이라는 뜻을 약관·안내에 명시 · V53.8: 본 화면·약관·결제 안내 문구를 유료 이용 사양으로 정리 · V53.7: 소개 페이지 무료 안내 문구 · V53.6: 무료 체험 7일 · 무료코드 14일 · 친구 초대 7일 · 코드 칸 하나로(가게콕핏과 같은 사양) · V53.5: 첫 화면 버튼 「구글 계정으로 시작하기」 · 구글 G 로고 · V53.4: 사장님 카카오 로그인 · V53.3: 퇴사 정산 때 마지막 주 주휴수당 빠지게 고침 · 퇴사/삭제 버튼을 이름 옆으로 · V53.2: 알바 퇴사 처리 · 퇴사자 보관 · 복직 · V53.1: 새 주소 staff.gagecockpit.com(가계부는 gagecockpit.com) · V53: Unslop 디자인 다듬기(겉모습만, 기능 무변경) · V52: 근태앱 평생이용 Google Play Billing(staff_lifetime_9900) 실제 결제 연결 · v51.1 변경(체험판 가게 정보 격리·알바 삭제 버튼·주소 예시 익명화) 포함
+const APP_VERSION = 'v53.12';   // version.json 과 같이 올림 · V53.12: 급여일 기준 급여 주기·지난 주기 보기·월급제 입사일 일할·지급 주기 · V53.11: 알바 첫 화면에 이번 달 예상 급여·근무일 · V53.10: 직원 상세 [비밀번호 변경] · 바뀐 비번으로 초대문자 다시 보내기 · V53.9: 「평생 이용」은 서비스 운영 기간 동안이라는 뜻을 약관·안내에 명시 · V53.8: 본 화면·약관·결제 안내 문구를 유료 이용 사양으로 정리 · V53.7: 소개 페이지 무료 안내 문구 · V53.6: 무료 체험 7일 · 무료코드 14일 · 친구 초대 7일 · 코드 칸 하나로(가게콕핏과 같은 사양) · V53.5: 첫 화면 버튼 「구글 계정으로 시작하기」 · 구글 G 로고 · V53.4: 사장님 카카오 로그인 · V53.3: 퇴사 정산 때 마지막 주 주휴수당 빠지게 고침 · 퇴사/삭제 버튼을 이름 옆으로 · V53.2: 알바 퇴사 처리 · 퇴사자 보관 · 복직 · V53.1: 새 주소 staff.gagecockpit.com(가계부는 gagecockpit.com) · V53: Unslop 디자인 다듬기(겉모습만, 기능 무변경) · V52: 근태앱 평생이용 Google Play Billing(staff_lifetime_9900) 실제 결제 연결 · v51.1 변경(체험판 가게 정보 격리·알바 삭제 버튼·주소 예시 익명화) 포함
 function v50Busy() {
     if (!document.getElementById('v50Drawer').hidden || !document.getElementById('v50Interview').hidden) return true;
     if ([...document.querySelectorAll('[id$="Modal"]')].some(m => !m.classList.contains('hidden'))) return true;

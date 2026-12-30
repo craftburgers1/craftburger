@@ -121,21 +121,61 @@ const ok = (name, pass, info) => { if (!pass) fail++; console.log((pass ? 'PASS 
   x = await runReset(true);
   ok('체험 모드: 서버 호출 0 · 메모리만', !x.log.length && x.staff.loginCode === x.code && x.pw.s1 === 'newpass12', x);
 
-  // V53.11 알바 첫 화면 예상 급여: 화면 함수를 가짜 화면·가짜 계산기로 실행
-  const home = (records, gen) => {
-    const els = {}, el = id => els[id] = els[id] || { textContent: '', className: '', classList: { toggle() {} }, set innerHTML(h) { this.textContent = h.replace(/<[^>]+>/g, ''); } }, calls = [];
-    new Function('document', 'currentUser', 'attendanceList', 'getKstParts', 'getKstDateKey', 'getRecordMinutes', 'generatePayslipDataByPeriod', 'payslipSorted', 'getLatestStaffContract', 'soloPunchDraft', 'console',
-      cut('function soloSetHtml(', 'function renderSoloKpi(') + cut('function soloEstNote(', '// 큰 [⏰ 출근]') + '; renderSoloStaffToday();')(
-      { getElementById: el }, { role: 'staff', id: 's1', name: '민수' }, records, () => ({ monthKey: '2026-12', month: 12 }), () => '2026-12-17', r => r.minutes,
-      (...a) => { calls.push(a.join()); return gen(); }, () => [], () => ({ isStaffSigned: true }), () => '', { warn() {} });
-    return { calls, ...Object.fromEntries(['Pay', 'WorkDays', 'Hours', 'EstPay', 'EstNote'].map(k => [k, els['soloStaff' + k].textContent])) };
+  // V53.12 급여 주기 · 월급제 일할 계산 · 첫 화면 카드: 화면 파일의 함수를 가짜 화면·가짜 목록으로 실행
+  const world = ({ contracts = [], records = [], slips = [], staff = {}, today = '2026-12-30' }) => {
+    const els = {}, el = id => els[id] = els[id] || { textContent: '', dataset: {}, classList: { toggle() {} }, set innerHTML(h) { this.textContent = h.replace(/<[^>]+>/g, ''); } };
+    const src = [cut('function kstShiftDateKey(', 'const firebaseConfig'), cut('function getLatestStaffContract(', 'function renderStaffContractHistory('), cut('function getStaffEffectiveTerms(', 'function formatWorkDays('),
+      cut('function getHireContract(', 'function getLeaveServiceInfo('), cut('function isRecordInDateRange(', '// 계약서 한 건에서'), cut('function generatePayslipDataByPeriod(', 'function openAdminPayslipModal('),
+      cut('function soloSetHtml(', 'function renderSoloKpi('), cut('function soloEstNote(', '// 큰 [⏰ 출근]')].join('\n');
+    const env = { document: { getElementById: el, addEventListener() {} }, currentUser: { role: 'staff', id: 's1', name: '민수' }, contractList: contracts.map(c => ({ staffId: 's1', isStaffSigned: true, ...c })), attendanceList: records, leaveList: [],
+      staffList: [{ id: 's1', name: '민수', wage: 10320, ...staff }], getKstDateKey: () => today, getRecordMinutes: r => r.minutes, getRecordBasePay: r => r.pay || 0, getRecordExtraPay: () => 0, calculateWeeklyAllowance: () => 0,
+      calculateMonthlyScheduleVariance: () => ({ available: false }), calculateMonthlyPremiums: () => ({ statutoryRequired: 50000, overtimeMinutes: 0, nightMinutes: 0, holidayMinutes: 0, overtimePay: 0, nightPay: 0, holidayPay: 0 }), storeLocalGet: () => '',
+      payslipSorted: () => slips.slice().sort((a, b) => b.periodEnd.localeCompare(a.periodEnd)), payslipNet: p => p.payload.netPay, soloPunchDraft: () => '', attendanceCtx: null, attendanceFullLoaded: false, attendanceLoadedFrom: null, attendanceFailedNeed: null,
+      ATTENDANCE_MARGIN_DAYS: 14, attShiftDays: s => s, ensureAttendanceFrom: async () => true, console: { warn() {} } };
+    const f = new Function(...Object.keys(env), src + '\nreturn { cycles: t => getStaffPayCycles("s1", t), gen: generatePayslipDataByPeriod, move: soloCycleMove, payCycle: contractPayCycle };')(...Object.values(env));
+    const show = step => { f.move(step); const t = k => els[k].textContent; return { range: t('soloCycleRange'), sub: t('soloCycleSub'), cap: t('soloCycleCap'), pay: t('soloStaffEstPay'), days: t('soloStaffWorkDays'), hrs: t('soloStaffHours'), note: t('soloStaffEstNote'), prev: !els.soloCyclePrev.disabled, next: !els.soloCycleNext.disabled, back: !els.soloCycleToday.hidden, slip: els.soloCycleSlipBtn.hidden ? '' : els.soloCycleSlipBtn.dataset.id, fine: !els.soloCycleFine.hidden }; };
+    return { ...f, show, cyc: t => f.cycles(t || today).map(c => c.start.slice(5) + '~' + c.end.slice(5) + (c.isCurrent ? '*' : '')).join(' ') };
   };
-  const rec = (startTime, minutes, staffId = 's1') => ({ staffId, startTime, minutes }), pay = o => () => ({ wageType: 'hourly', wage: 10320, extraPay: 0, allowancePay: 0, leavePayoutTotal: 0, totalPay: 0, ...o });
-  x = home([rec('2026-12-01T10:00', 120), rec('2026-12-01T18:00', 90), rec('2026-12-03T10:00', 60), rec('2026-11-30T10:00', 60), rec('2026-12-04T10:00', 60, 's2'), {}], pay({ totalPay: 1234567.4, allowancePay: 5 }));
-  ok('첫 화면: 같은 날 두 번 = 1일 · 이번 달 본인 기록만 · 1일~오늘로 계산', x.WorkDays === '2일' && x.Hours === '4시간 30분' && x.EstPay === '1,234,567원' && x.calls.join('|') === 's1,2026-12-01,2026-12-17' && x.EstNote === '시급 10,320원 · 주휴수당 포함', x);
-  ok('첫 화면: 기록 없음·계산 실패도 0', [pay(), () => null, () => { throw new Error('x'); }, pay({ totalPay: NaN })].every(g => (h => h.WorkDays === '0일' && h.Hours === '0시간 0분' && h.EstPay === '0원' && h.Pay === '-')(home([], g))));
-  ok('첫 화면: 월급제 문구', home([], pay({ wageType: 'monthly' })).EstNote === '월급제 · 이번 달 일할 계산');
-  ok('첫 화면: 예상 금액 안내 · 저장하지 않음', one('출퇴근 기록 기준 예상 금액 · 확정은 사장님이 보낸 명세서 기준') && !/getDBRef|payslipList/.test(cut('function soloEstNote(', '// 큰 [⏰ 출근]')));
+  const cyc = (startDate, payDay, today, more = {}) => world({ contracts: [{ startDate, payDay, ...more }], today }).cyc();
+  const eq = (name, got, want) => ok(name, got === want, { got, want });
+  eq('주기: 매월 10일 · 12.15 입사', cyc('2026-12-15', '매월 10일 지급', '2026-12-30'), '12-15~01-10*');
+  eq('주기: 급여일 당일까지 그 주기 · 다음 날 새 주기', cyc('2026-12-15', '매월 10일 지급', '2027-01-10') + ' / ' + cyc('2026-12-15', '매월 10일 지급', '2027-01-11'), '12-15~01-10* / 12-15~01-10 01-11~02-10*');
+  eq('주기: 말일', cyc('2026-12-15', '매월 말일 지급', '2027-01-05'), '12-15~12-31 01-01~01-31*');
+  eq('주기: 31일 지급은 짧은 달에 말일', cyc('2027-01-31', '매월 31일 지급', '2027-03-01'), '01-31~01-31 02-01~02-28 03-01~03-31*');
+  eq('주기: 「1일~말일 정산 익월 10일 지급」은 10일', cyc('2026-12-15', '매월 1일~말일 정산, 익월 10일 지급', '2026-12-30'), '12-15~01-10*');
+  eq('주기: 못 읽는 지급일은 달력 월', ['', '협의', '정산 지정일', undefined].map(p => cyc('2026-12-15', p, '2026-12-30')).join(), Array(4).fill('12-15~12-31*').join());
+  eq('주기: 매주 월요일(예전 계약서도 글에서 추론) → 화~월', cyc('2026-12-15', '매주 월요일 지급', '2026-12-30'), '12-15~12-21 12-22~12-28 12-29~01-04*');
+  eq('주기: 매주 요일 모름 → 입사일부터 7일', cyc('2026-12-16', '협의', '2026-12-30', { payCycle: 'weekly' }), '12-16~12-22 12-23~12-29 12-30~01-05*');
+  eq('주기: 격주 월요일', cyc('2026-12-10', '격주 월요일 지급', '2026-12-30'), '12-10~12-14 12-15~12-28 12-29~01-11*');
+  eq('주기: 격주 요일 모름 → 14일', cyc('2026-12-10', '협의', '2026-12-30', { payCycle: 'biweekly' }), '12-10~12-23 12-24~01-06*');
+  eq('주기: 월급제는 늘 매월', cyc('2026-12-15', '매주 월요일 지급', '2026-12-30', { wageType: 'monthly', payCycle: 'weekly' }), '12-15~12-31*');
+  eq('주기: 계약 없음 · 입사 전 → 달력 월 6개월', world({}).cyc() + '|' + cyc('2027-01-04', '매월 10일', '2026-12-30'), Array(2).fill('07-01~07-31 08-01~08-31 09-01~09-30 10-01~10-31 11-01~11-30 12-01~12-31*').join('|'));
+  eq('주기: 입사일은 가장 이른 서명 계약서 · 지급일은 최근 계약서', world({ contracts: [{ startDate: '2026-12-01', payDay: '매월 20일', createdAt: '2' }, { startDate: '2026-11-05', payDay: '매월 10일', createdAt: '1' }, { startDate: '2026-01-01', isStaffSigned: false, createdAt: '0' }] }).cyc(), '11-05~11-20 11-21~12-20 12-21~01-20*');
+
+  const mon = { startDate: '2026-12-15', wageType: 'monthly', monthlyBasePay: 3000000, payDay: '매월 말일 지급' }, gen = (from, to, c = {}, staff = {}) => world({ contracts: [{ ...mon, ...c }], staff }).gen('s1', from, to);
+  eq('월급제 12.15 입사 300만: 17일분 · 달 전체로 정산해도 같음 · 입사 전 0원', [['2026-12-15', '2026-12-31'], ['2026-12-01', '2026-12-31'], ['2026-12-01', '2026-12-10']].map(([a, b]) => gen(a, b).totalPay).join(), '1645161,1645161,0');
+  ok('월급제: 입사 전 기간은 5인 이상 추가수당도 0 · 안내', (d => d.totalPay === 0 && d.basePay === 0 && d.extraPay === 0 && /겹치지 않아/.test(d.payslipNote))(gen('2026-12-01', '2026-12-10', { companyType: 'over5' })));
+  eq('월급제: 퇴사일 뒤 제외 · 온전한 달은 전액 · 기간 없으면 전액', [gen('2026-12-01', '2026-12-31', { startDate: '2026-01-01' }, { resignedAt: '2026-12-10' }), gen('2027-01-01', '2027-01-31'), gen('', '')].map(d => d.totalPay).join(), '967742,3000000,3000000');
+  eq('월급제: 조건 변경 계약서가 있어도 입사일은 처음 계약서', world({ contracts: [{ ...mon, createdAt: '2' }, { ...mon, startDate: '2026-06-01', createdAt: '1' }] }).gen('s1', '2026-12-01', '2026-12-31').totalPay + '', '3000000');
+
+  const rec = (day, minutes = 60, pay = 10320, staffId = 's1') => ({ staffId, startTime: day + 'T10:00', minutes, pay }), hourly = { startDate: '2026-10-15', payDay: '매월 10일 지급', wage: 10320 };
+  const slip = (id, periodStart, periodEnd) => ({ id, periodStart, periodEnd, payload: { netPay: 777000, records: [{ startTime: periodEnd + 'T10:00', minutes: 90 }, { startTime: periodEnd + 'T15:00', minutes: 30 }] } });
+  let hw = world({ contracts: [hourly], records: [rec('2026-12-11', 120, 1234567), rec('2026-12-11', 30, 0), rec('2026-12-30'), rec('2026-12-10'), rec('2026-11-01'), rec('2026-12-12', 60, 9, 's2'), {}] });
+  x = hw.show(0);
+  ok('카드: 현재 주기 · 같은 날 두 번 = 1일 · 본인 것만', x.range === '12.11 ~ 1.10' && x.sub === '3번째 달 · 매월 10일 지급' && x.days === '2일' && x.hrs === '3시간 30분' && x.pay === '1,244,887원' && x.cap === '지금까지 쌓인 예상 급여 세전' && x.prev && !x.next && !x.back && x.fine && x.note === '시급 10,320원 기준', x);
+  x = hw.show(1); ok('카드: ‹ 지난 주기', x.range === '11.11 ~ 12.10' && x.days === '1일' && x.cap === '예상 급여 세전' && x.next && x.back, x);
+  x = hw.show(1); ok('카드: 첫 주기는 입사일부터 · ‹ 막힘', x.range === '10.15 ~ 11.10' && !x.prev && hw.show(1).range === x.range, x);
+  ok('카드: [이번 주기로]', hw.show(0).range === '12.11 ~ 1.10');
+  x = world({ contracts: [hourly], records: [rec('2026-12-30')], today: '2027-01-11' }).show(0);
+  ok('카드: 급여일 다음 날 0원 · 0일로 새로 시작', x.range === '1.11 ~ 2.10' && x.pay === '0원' && x.days === '0일' && x.hrs === '0시간 0분', x);
+  hw = world({ contracts: [hourly], records: [rec('2026-12-15')], slips: [slip('a', '2026-11-01', '2026-11-30'), slip('b', '2026-11-11', '2026-12-10'), slip('c', '2026-10-01', '2026-10-31'), slip('d', '2026-12-01', '2026-12-29')] });
+  x = hw.show(0); ok('카드: 기간이 다른 명세서가 현재 주기를 가리지 않음', x.slip === '' && x.days === '1일' && x.fine, x);
+  x = hw.show(1); ok('카드: 기간이 같은 확정 명세서 우선 · 명세서의 금액·일수·시간', x.slip === 'b' && x.cap === '확정 · 실수령' && x.pay === '777,000원' && x.days === '1일' && x.hrs === '2시간 0분' && x.note === '사장님 명세서 11.11 ~ 12.10' && !x.fine, x);
+  x = hw.show(1); ok('카드: 끝나는 날이 주기 안이면 확정', x.slip === 'c' && x.note === '사장님 명세서 10.1 ~ 10.31', x);
+  x = world({ contracts: [{ ...mon, startDate: '2026-12-01' }], today: '2026-12-10' }).show(0);
+  ok('카드: 월급제 현재 주기는 오늘까지만', x.pay === '967,742원' && x.note === '월급제 · 일할 계산', x);
+  ok('카드: 예상 금액 안내 · 저장하지 않음', one('출퇴근 기록 기준 예상 금액 · 확정은 사장님이 보낸 명세서 기준') && !/getDBRef|payslipList/.test(cut('function soloEstNote(', '// 큰 [⏰ 출근]')));
+  ok('계약서: 지급 주기 칸 · 저장 · 월급제는 매월만', one('id="contractPayCycle"') && one('                payCycle,\n') && html.includes("wageType === 'monthly' && payCycle !== 'monthly'") && html.includes('payWord && payWord !== payCycle'));
 
   const v = JSON.parse(fs.readFileSync(root + 'version.json', 'utf8')).version;
   ok('버전 세 곳 같음', one(`const APP_VERSION = '${v}';`) && one(`id="v50VerText">${v}<`), v);
