@@ -122,9 +122,10 @@ const ok = (name, pass, info) => { if (!pass) fail++; console.log((pass ? 'PASS 
   ok('체험 모드: 서버 호출 0 · 메모리만', !x.log.length && x.staff.loginCode === x.code && x.pw.s1 === 'newpass12', x);
 
   // V53.12 급여 주기 · 월급제 일할 계산 · 첫 화면 카드: 화면 파일의 함수를 가짜 화면·가짜 목록으로 실행
+  const minWageSrc = cut('const MINIMUM_WAGE_BY_YEAR', 'function applyMinimumWageDefault(');
   const world = ({ contracts = [], records = [], slips = [], staff = {}, today = '2026-12-30' }) => {
     const els = {}, el = id => els[id] = els[id] || { textContent: '', dataset: {}, classList: { toggle() {} }, set innerHTML(h) { this.textContent = h.replace(/<[^>]+>/g, ''); } };
-    const src = [cut('function kstShiftDateKey(', 'const firebaseConfig'), cut('function getLatestStaffContract(', 'function renderStaffContractHistory('), cut('function getStaffEffectiveTerms(', 'function formatWorkDays('),
+    const src = [cut('function kstShiftDateKey(', 'const firebaseConfig'), cut('function getLatestStaffContract(', 'function renderStaffContractHistory('), cut('function getStaffEffectiveTerms(', 'function formatWorkDays('), minWageSrc,
       cut('function getHireContract(', 'function getLeaveServiceInfo('), cut('function isRecordInDateRange(', '// 계약서 한 건에서'), cut('function generatePayslipDataByPeriod(', 'function openAdminPayslipModal('),
       cut('function soloSetHtml(', 'function renderSoloKpi('), cut('function soloEstNote(', '// 큰 [⏰ 출근]')].join('\n');
     const env = { document: { getElementById: el, addEventListener() {} }, currentUser: { role: 'staff', id: 's1', name: '민수' }, contractList: contracts.map(c => ({ staffId: 's1', isStaffSigned: true, ...c })), attendanceList: records, leaveList: [],
@@ -178,14 +179,14 @@ const ok = (name, pass, info) => { if (!pass) fail++; console.log((pass ? 'PASS 
   ok('계약서: 지급 주기 칸 · 저장 · 월급제는 매월만', one('id="contractPayCycle"') && one('                payCycle,\n') && html.includes("wageType === 'monthly' && payCycle !== 'monthly'") && html.includes('payWord && payWord !== payCycle'));
 
   // V53.13 최저시급 연도별 값 · 시급 변경 계약과 주휴수당
-  const mw = new Function('getKstParts', cut('const MINIMUM_WAGE_BY_YEAR', 'function applyMinimumWageDefault(') + '; return getMinimumWage;')(() => ({ year: 2027 }));
+  const mw = new Function('getKstParts', minWageSrc + '; return getMinimumWage;')(() => ({ year: 2027 }));
   ok('최저시급: 올해 = 2027년 10,700원 · 2026년은 10,320원 그대로', mw().wage === 10700 && mw(2026).wage === 10320 && mw(2028).year === 2027);
   ok('새 직원 시급 칸·체험 시급도 올해 값', one('id="newStaffWage" value="10700"') && one('const DEMO_WAGE = 10700;'));
   const weekly = (contracts, from, to) => {
     const list = contracts.map(c => ({ staffId: 's1', isStaffSigned: true, scheduleDays: ['월', '화', '수', '목', '금'], dailyHours: 8, createdAt: c.startDate, ...c })), recs = [];
     for (let d = Date.UTC(2026, 10, 30, 12); d < Date.UTC(2027, 0, 16); d += 864e5) { const t = new Date(d); if (t.getUTCDay() % 6) recs.push({ staffId: 's1', startTime: t.toISOString().slice(0, 10) + 'T10:00' }); }
     const fn = new Function('contractList', 'getRecordMinutes', [cut('function getLatestStaffContract(', 'function renderStaffContractHistory('), cut('function parseWorkDays(', 'function formatWorkDays('), cut('function getHireContract(', '/* ===== V53.12 급여 주기'),
-      cut('// 계약서 한 건에서', '// 월급제 계약상 예정')].join('\n') + '; return calculateWeeklyAllowance;')(list, () => 480), last = list.at(-1);
+      minWageSrc, cut('// 계약서 한 건에서', '// 월급제 계약상 예정')].join('\n') + '; return calculateWeeklyAllowance;')(list, () => 480), last = list.at(-1);
     return fn(recs, last.wage, last, from, to);
   };
   const c26 = { startDate: '2026-06-01', wage: 10320 }, c27 = { startDate: '2027-01-01', wage: 10700 }, DEC = ['2026-12-01', '2026-12-31'], JANU = ['2027-01-01', '2027-01-16'];
@@ -193,6 +194,46 @@ const ok = (name, pass, info) => { if (!pass) fail++; console.log((pass ? 'PASS 
   ok('주휴: 해가 걸친 주(1/3 주휴일)부터 새 시급', weekly([c26, c27], ...JANU) === 2 * 8 * 10700, weekly([c26, c27], ...JANU));
   ok('주휴: 계약을 늦게 써도 시작일 기준', weekly([c26, { ...c27, createdAt: '2027-01-10' }], ...JANU) === 2 * 8 * 10700);
   ok('주휴: 진짜 입사 첫 주(주 중간 입사)는 그대로 제외', weekly([{ startDate: '2026-12-02', wage: 10320 }], ...DEC) === 3 * 8 * 10320);
+
+  // V53.13 최저시급 미달 자동 인상 · 첫 접속 알림: 화면 파일의 계산·알림 함수를 그대로 실행
+  const raiseWorld = ({ role = 'admin', id = 's1', staffs = [{ id: 's1', name: '민수', wage: 10320 }], contracts = [], records = [], today = '2027-01-02', store = {} }) => {
+    const els = {}, el = k => els[k] = els[k] || { textContent: '', cls: ['hidden'], classList: { replace(a, b) { const c = els[k].cls, i = c.indexOf(a); if (i >= 0) c[i] = b; } } };
+    const env = { document: { getElementById: el }, localStorage: { getItem: k => store[k] || null, setItem: (k, x) => { store[k] = x; } }, isStaffDemoMode: false, isResigned: s => !!s.resignedAt, getKstDateKey: () => today, getKstParts: () => ({ year: Number(today.slice(0, 4)) }),
+      currentUser: { role, id, uid: 'u-' + role + id, wage: (staffs.find(s => s.id === id) || {}).wage }, staffList: staffs, contractList: contracts.map(c => ({ staffId: 's1', isStaffSigned: true, startDate: '2026-06-01', createdAt: '1', scheduleDays: ['월', '화', '수', '목', '금'], dailyHours: 8, ...c })), attendanceList: records, leaveList: [], storeLocalGet: () => '' };
+    const src = [minWageSrc, cut('function calculateDetailedWork(', 'function renderAdminStaffSelectOptions('), cut('function isRecordInDateRange(', '// 월급제 계약상 예정'), cut('function getLatestStaffContract(', 'function renderStaffContractHistory('), cut('function getStaffEffectiveTerms(', 'function formatWorkDays('),
+      cut('function getHireContract(', '/* ===== V53.12 급여 주기'), cut('function generatePayslipDataByPeriod(', 'function openAdminPayslipModal('), cut('let minWageNoticeSeen', 'function resetStaffWageSyncSession(')].join('\n');
+    const f = new Function(...Object.keys(env), src + '\nreturn { terms: getStaffEffectiveTerms, pay: getRecordPay, base: getRecordBasePay, extra: getRecordExtraPay, gen: generatePayslipDataByPeriod, notice: showMinWageNotice, close: closeMinWageNotice, work: calculateDetailedWork };')(...Object.values(env));
+    return { ...f, store, open: () => el('minWageNoticeModal').cls[0] === 'flex', body: () => el('minWageNoticeBody').textContent, title: () => el('minWageNoticeTitle').textContent };
+  };
+  const calc = raiseWorld({}).work, day = (date, wage = 10320, end = '19:00', extraOn = false) => { const w = calc(`${date}T10:00`, `${date}T${end}`, 60, extraOn, wage); return { staffId: 's1', startTime: `${date}T10:00`, endTime: `${date}T${end}`, breakOption: 60, breakMinutes: 60, isExtraPayChecked: extraOn, wageAtTime: wage, minutes: w.minutes, basePay: w.basePay, extraPay: w.extraPay, pay: w.totalPay }; };
+  const weekdays = (from, to, wage) => { const out = []; for (let d = Date.parse(from + 'T12:00Z'); d <= Date.parse(to + 'T12:00Z'); d += 864e5) if (new Date(d).getUTCDay() % 6) out.push(day(new Date(d).toISOString().slice(0, 10), wage)); return out; };
+  let rw = raiseWorld({ contracts: [{ wage: 10320 }] });
+  eq('인상: 10,320원 계약은 2026년 근무 그대로 · 2027년 근무부터 10,700원', [rw.terms({ id: 's1' }, '2026-12-31').wage, rw.terms({ id: 's1' }, '2027-01-01').wage, rw.terms({ id: 's1' }).baseWage].join(), '10320,10700,10320');
+  eq('인상: 10,700원·12,000원은 그대로 · 월급제 통상시급은 건드리지 않음', [{ wage: 10700 }, { wage: 12000 }, { wage: 10320, wageType: 'monthly' }].map(c => raiseWorld({ contracts: [c] }).terms({ id: 's1' }).wage).join(), '10700,12000,10320');
+  eq('인상: 계약서 없는 직원은 설정 시급으로 판단', String(raiseWorld({}).terms({ id: 's1', wage: 10320 }).wage), '10700');
+  const janOld = day('2027-01-01', 10320, '23:30', true), janNew = day('2027-01-01', 10700, '23:30', true), before = JSON.stringify(janOld);
+  ok('인상: 예전 시급으로 찍힌 1월 1일 기록도 새 시급(가산 포함)으로 · 원본 기록은 그대로 · 두 번 읽어도 같음', [1, 2].every(() => rw.pay(janOld) === janNew.pay && rw.base(janOld) === janNew.basePay && rw.extra(janOld) === janNew.extraPay) && JSON.stringify(janOld) === before && janNew.extraPay > 0);
+  ok('인상: 2026년 기록·이미 높은 기록은 그대로', rw.pay(day('2026-12-31')) === 82560 && rw.pay(day('2027-01-04', 12000)) === 96000);
+  const recs = [...weekdays('2026-11-30', '2026-12-31', 10320), ...weekdays('2027-01-01', '2027-01-31', 10320)];
+  const slipOf = (contracts, from, to) => raiseWorld({ contracts, records: recs, today: '2027-02-01' }).gen('s1', from, to);
+  x = slipOf([{ wage: 10320 }], '2026-12-01', '2026-12-31');
+  eq('명세서: 2월에 뽑아도 12월은 10,320원(23일 + 주휴 4주)', [x.wage, x.basePay, x.allowancePay, x.payslipNote].join(), [10320, 23 * 82560, 4 * 82560, ''].join());
+  x = slipOf([{ wage: 10320 }], '2027-01-01', '2027-01-31');
+  eq('명세서: 1월은 10,700원(21일 + 주휴 5주)', [x.wage, x.basePay, x.allowancePay].join(), [10700, 21 * 85600, 5 * 85600].join());
+  x = slipOf([{ wage: 10320 }], '2026-12-11', '2027-01-10');
+  ok('명세서: 해를 걸친 급여 주기는 날짜별로 나눠 계산 · 안내', x.basePay === 15 * 82560 + 6 * 85600 && x.allowancePay === 3 * 82560 + 2 * 85600 && x.payslipNote.includes('2026년 근무는 시급 10,320원, 2027년 근무는 10,700원'), [x.basePay, x.allowancePay, x.payslipNote]);
+  x = slipOf([{ wage: 10320 }, { wage: 10700, startDate: '2027-01-01', createdAt: '2' }], '2026-12-01', '2026-12-31');
+  eq('명세서: 새 계약을 맺은 뒤에도 12월 그대로', [x.wage, x.allowancePay].join(), [10320, 4 * 82560].join());
+
+  const team = { staffs: [{ id: 's1', name: '민수', wage: 10320 }, { id: 's2', name: '지은', wage: 11000 }, { id: 's3', name: '퇴사한', wage: 10320, resignedAt: '2026-12-01' }, { id: 's4', name: '월급이', wage: 10320 }], contracts: [{ wage: 10320 }, { staffId: 's2', wage: 11000 }, { staffId: 's4', wageType: 'monthly', wage: 10320, monthlyBasePay: 2156880, monthlyOrdinaryHours: 209 }] };
+  rw = raiseWorld(team); rw.notice();
+  ok('알림(사장님): 바뀌는 사람만 이름·금액 · 월급제는 확인 안내 · 퇴사자 제외', rw.open() && rw.title() === '2027년 최저시급은 10,700원이에요' && rw.body().includes('바뀌는 알바생 1명\n민수: 10,320원 → 10,700원') && /확인해 주세요: 월급이$/.test(rw.body()) && !/지은|퇴사한/.test(rw.body()), rw.body());
+  rw.close(); rw.notice(); ok('알림: 확인하면 다시 안 뜸', !rw.open() && Object.keys(rw.store).length === 1);
+  const again = raiseWorld({ ...team, store: rw.store }); again.notice(); ok('알림: 다음 접속에도 안 뜸', !again.open());
+  rw = raiseWorld({ ...team, role: 'staff', store: rw.store }); rw.notice();
+  ok('알림(직원): 따로 한 번 · 본인 시급만', rw.open() && rw.body().endsWith('내 시급: 10,320원 → 10,700원') && !/민수|지은|월급이/.test(rw.body()), rw.body());
+  rw = raiseWorld({ ...team, role: 'staff', id: 's2' }); rw.notice(); ok('알림(직원): 이미 높으면 그대로라고 안내', rw.body().endsWith('내 시급: 11,000원 (그대로)'), rw.body());
+  rw = raiseWorld({ ...team, today: '2026-12-31' }); rw.notice(); ok('알림: 2026년에는 안 뜸', !rw.open());
 
   const v = JSON.parse(fs.readFileSync(root + 'version.json', 'utf8')).version;
   ok('버전 세 곳 같음', one(`const APP_VERSION = '${v}';`) && one(`id="v50VerText">${v}<`), v);
