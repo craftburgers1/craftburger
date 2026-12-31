@@ -235,6 +235,23 @@ const ok = (name, pass, info) => { if (!pass) fail++; console.log((pass ? 'PASS 
   rw = raiseWorld({ ...team, role: 'staff', id: 's2' }); rw.notice(); ok('알림(직원): 이미 높으면 그대로라고 안내', rw.body().endsWith('내 시급: 11,000원 (그대로)'), rw.body());
   rw = raiseWorld({ ...team, today: '2026-12-31' }); rw.notice(); ok('알림: 2026년에는 안 뜸', !rw.open());
 
+  // V53.14 4대보험 요율: 급여 기간의 연도로 고르고, 보낸 명세서는 그때 요율로 표시
+  const ins = (() => {
+    const els = {}, el = id => els[id] = els[id] || { textContent: '', previousElementSibling: { textContent: '' } };
+    const f = new Function('window', 'document', 'lookupWageTax', cut('const INSURANCE_RATES', '/* 근로소득 간이세액표') + cut('const cut10 =', 'function checkInsuranceWarning(') + cut('function renderDeductionsDOM(', '// 월급제 계약: 정산기간')
+      + '\nreturn { calc: calculateDeductions, render: renderDeductionsDOM };')({}, { getElementById: el }, () => 0);
+    return { ...f, show: d => { f.render({ deductions: d, netPay: 0 }); return ['NP', 'HI', 'LTC', 'EI'].map(k => el('psDed' + k).previousElementSibling.textContent.split('× ')[1]).join() + ' ' + el('psDedFootnote').textContent.match(/(\d{4})년 요율/)[1]; } };
+  })();
+  const insC = { insNP: true, insHI: true, insEI: true, taxType: 'none' }, insOf = (end, gross = 2000000) => { const d = ins.calc(insC, gross, 0, end); return [d.np, d.hi, d.ltc, d.ei, d.employeeTotal, d.employer.np, d.employer.ei].join(); };
+  eq('4대보험: 12월 200만원은 2026년 요율 그대로', insOf('2026-12-31'), '95000,71900,9440,18000,194340,95000,23000');
+  eq('4대보험: 1월 200만원은 2027년 요율', insOf('2027-01-31'), '100000,71900,9990,20000,201890,100000,25000');
+  eq('4대보험: 해를 걸친 기간은 끝나는 날 · 모르는 해는 가장 가까운 요율', [insOf('2027-01-10') === insOf('2027-01-31'), insOf('2028-01-31') === insOf('2027-01-31'), insOf('2025-12-31') === insOf('2026-12-31')].join(), 'true,true,true');
+  eq('4대보험: 가입 안 한 직원은 0원', ins.calc({ taxType: 'none' }, 2000000, 0, '2027-01-31').employeeTotal, 0);
+  const dec = ins.calc(insC, 2000000, 0, '2026-12-31'), { rateYear, ...sentBefore } = dec;
+  eq('4대보험: 명세서 표시도 그 해 요율', ins.show(ins.calc(insC, 2000000, 0, '2027-01-31')), '5%,3.595%,13.9%,1% 2027');
+  eq('4대보험: 12월 명세서·예전에 보낸 명세서는 2026년 표시', [ins.show(dec), ins.show(sentBefore)].join(' / '), '4.75%,3.595%,13.14%,0.9% 2026 / 4.75%,3.595%,13.14%,0.9% 2026');
+  ok('4대보험: 급여 계산이 정산기간 끝나는 날을 넘김', one('calculateDeductions(c, d.grossPay, mealFree, d.endDate)'));
+
   const v = JSON.parse(fs.readFileSync(root + 'version.json', 'utf8')).version;
   ok('버전 세 곳 같음', one(`const APP_VERSION = '${v}';`) && one(`id="v50VerText">${v}<`), v);
 
