@@ -1682,8 +1682,8 @@
             </div>
             <div>
                 <label class="block text-xs font-semibold text-gray-600 mb-1">기본 시급 (원)</label>
-                <input type="number" id="newStaffWage" value="10320" class="w-full border border-gray-300 rounded-lg p-2.5 text-xs sm:text-sm">
-                <p id="newStaffWageHint" class="mt-1 text-[11px] text-gray-400 leading-snug">2026년 최저시급 10,320원이 기본값입니다. 해가 바뀌면 자동 적용됩니다.</p><!-- V29_PATCH -->
+                <input type="number" id="newStaffWage" value="10700" class="w-full border border-gray-300 rounded-lg p-2.5 text-xs sm:text-sm">
+                <p id="newStaffWageHint" class="mt-1 text-[11px] text-gray-400 leading-snug">2027년 최저시급 10,700원이 기본값입니다. 해가 바뀌면 자동 적용됩니다.</p><!-- V29_PATCH -->
             </div>
             <div>
                 <label class="block text-xs font-semibold text-gray-600 mb-1">급여 계좌 (선택)</label>
@@ -2649,8 +2649,8 @@
         // 대상 여부와 주휴시간은 계약서의 주 소정근로시간으로 판단한다(실제 근무시간 합계가 아님).
         // 근로관계가 해당 7일 전체에 존속하지 않은 첫 주/마지막 주, 퇴사 확인 시 마지막 근무 주는 산정하지 않는다.
         function calculateWeeklyAllowance(records, wage, contract = null, periodStart = null, periodEnd = null, options = {}) {
+            const sid = contract?.staffId || (records || []).find(r => r?.staffId)?.staffId;
             if (!contract) {
-                const sid = (records || []).find(r => r?.staffId)?.staffId;
                 if (sid && typeof getLatestStaffContract === 'function') contract = getLatestStaffContract(sid, true) || getLatestStaffContract(sid, false);
             }
             const weekMinutesMap = {};
@@ -2689,7 +2689,10 @@
                 const days = Array.isArray(contract.scheduleDays) && contract.scheduleDays.length ? contract.scheduleDays : parseWorkDays(contract.workDays || '');
                 return days.length;
             })();
-            const employmentStart = contract?.startDate || '';
+            // 시급 변경 계약의 시작일은 입사일이 아니므로 첫 계약의 시작일로 본다.
+            const employmentStart = getStaffHireDate(sid) || contract?.startDate || '';
+            const signedHourly = contractList.filter(c => c.staffId === sid && c.isStaffSigned === true && c.wageType !== 'monthly' && c.startDate && Number(c.wage) > 0)
+                .sort((a, b) => String(b.createdAt || b.contractDate || '').localeCompare(String(a.createdAt || a.contractDate || '')));
             const rawEnd = contract?.endDate || '';
             const employmentEnd = (!rawEnd || rawEnd === '기간의 정함 없음') ? '' : rawEnd;
             let totalAllowance = 0;
@@ -2715,7 +2718,9 @@
                     if (baseHours < 15) return;
                 }
                 const allowanceHours = (Math.min(baseHours, 40) / 40) * 8;
-                totalAllowance += Math.floor(allowanceHours * wage);
+                // 그 주의 주휴일에 이미 시작된 계약의 시급으로 계산한다(새해 시급이 지난해 주에 번지지 않게).
+                const weekWage = Number(signedHourly.find(c => c.startDate <= weekEndKey)?.wage || wage);
+                totalAllowance += Math.floor(allowanceHours * weekWage);
             });
             return totalAllowance;
         }
@@ -6268,7 +6273,7 @@ downloadPayslipPDFFromModal = downloadPayslipPDFv20;
 /* ===== STAFF_DEMO_V27: 👀 체험 모드 =====
    - Firebase 인증·읽기·쓰기를 하지 않고, 메모리에 만든 샘플 데이터로만 관리자 화면을 보여 줍니다.
    - initRealtimeListeners()는 부르지 않습니다. 저장 동작은 모두 막고 토스트만 띄웁니다. */
-const DEMO_WAGE = 10320;   // 체험용 시급(2026년 최저임금). 바꾸려면 이 숫자만 고치세요.
+const DEMO_WAGE = 10700;   // 체험용 시급(2027년 최저임금). 바꾸려면 이 숫자만 고치세요.
 const DEMO_BLOCK_MSG = '체험판에서는 서버에 저장되지 않습니다';
 let __demoSavedLeaveSize = null, __demoToastTimer = null;
 
@@ -6601,7 +6606,7 @@ function fillAdminContractTimes() {
 })();
 
 /* ===== V29_PATCH ===== */
-/* (1) 연도별 최저임금(시급). 새해 최저임금이 확정되면 아래 표에 한 줄만 추가하세요. 예) 2027: 00000,
+/* (1) 연도별 최저임금(시급). 새해 최저임금이 확정되면 아래 표에 한 줄만 추가하세요. 예) 2028: 00000,
    표에 없는 연도는 그 해 이전의 마지막 확정 연도 값을 쓰고, 그것도 없으면 표의 최신 연도 값을 씁니다. */
 const MINIMUM_WAGE_BY_YEAR = {
     2019: 8350,
@@ -6611,7 +6616,8 @@ const MINIMUM_WAGE_BY_YEAR = {
     2023: 9620,
     2024: 9860,
     2025: 10030,
-    2026: 10320
+    2026: 10320,
+    2027: 10700
 };
 function getMinimumWage(year) {
     const y = Number.isFinite(Number(year)) && year !== null && year !== '' ? Number(year) : getKstParts().year;
@@ -7663,7 +7669,7 @@ body.sk #staffContractAlert:has(#staffContractBtn.bg-red-500) h4::after{content:
         <button type="button" data-act="credit">크레딧<small id="v50CreditBal"></small></button>
         <a href="https://gagecockpit.com/" target="_blank" rel="noopener noreferrer">가계부 ↗</a>
         <button type="button" data-fn="logout">로그아웃</button>
-        <p class="v50-ver">근태관리 <span id="v50VerText">v53.12</span></p>
+        <p class="v50-ver">근태관리 <span id="v50VerText">v53.13</span></p>
     </nav>
 </div>
 
@@ -8726,7 +8732,7 @@ function v50FillContract(f) {
 
 /* ── V50.5: 새 배포 바로 반영 — 홈 화면 앱을 백그라운드에서 다시 열면 예전 화면이 메모리에 남아 있을 수 있음.
    돌아올 때(화면 보임·bfcache 복원) version.json(캐시 안 함)과 비교해서 다르면 새로 연다. 창·입력 중이면 끝날 때까지 기다림 ── */
-const APP_VERSION = 'v53.12';   // version.json 과 같이 올림 · V53.12: 급여일 기준 급여 주기·지난 주기 보기·월급제 입사일 일할·지급 주기 · V53.11: 알바 첫 화면에 이번 달 예상 급여·근무일 · V53.10: 직원 상세 [비밀번호 변경] · 바뀐 비번으로 초대문자 다시 보내기 · V53.9: 「평생 이용」은 서비스 운영 기간 동안이라는 뜻을 약관·안내에 명시 · V53.8: 본 화면·약관·결제 안내 문구를 유료 이용 사양으로 정리 · V53.7: 소개 페이지 무료 안내 문구 · V53.6: 무료 체험 7일 · 무료코드 14일 · 친구 초대 7일 · 코드 칸 하나로(가게콕핏과 같은 사양) · V53.5: 첫 화면 버튼 「구글 계정으로 시작하기」 · 구글 G 로고 · V53.4: 사장님 카카오 로그인 · V53.3: 퇴사 정산 때 마지막 주 주휴수당 빠지게 고침 · 퇴사/삭제 버튼을 이름 옆으로 · V53.2: 알바 퇴사 처리 · 퇴사자 보관 · 복직 · V53.1: 새 주소 staff.gagecockpit.com(가계부는 gagecockpit.com) · V53: Unslop 디자인 다듬기(겉모습만, 기능 무변경) · V52: 근태앱 평생이용 Google Play Billing(staff_lifetime_9900) 실제 결제 연결 · v51.1 변경(체험판 가게 정보 격리·알바 삭제 버튼·주소 예시 익명화) 포함
+const APP_VERSION = 'v53.13';   // version.json 과 같이 올림 · V53.13: 2027년 최저시급 10,700원 · 시급 변경 계약 뒤에도 지난 주 주휴수당 유지 · V53.12: 급여일 기준 급여 주기·지난 주기 보기·월급제 입사일 일할·지급 주기 · V53.11: 알바 첫 화면에 이번 달 예상 급여·근무일 · V53.10: 직원 상세 [비밀번호 변경] · 바뀐 비번으로 초대문자 다시 보내기 · V53.9: 「평생 이용」은 서비스 운영 기간 동안이라는 뜻을 약관·안내에 명시 · V53.8: 본 화면·약관·결제 안내 문구를 유료 이용 사양으로 정리 · V53.7: 소개 페이지 무료 안내 문구 · V53.6: 무료 체험 7일 · 무료코드 14일 · 친구 초대 7일 · 코드 칸 하나로(가게콕핏과 같은 사양) · V53.5: 첫 화면 버튼 「구글 계정으로 시작하기」 · 구글 G 로고 · V53.4: 사장님 카카오 로그인 · V53.3: 퇴사 정산 때 마지막 주 주휴수당 빠지게 고침 · 퇴사/삭제 버튼을 이름 옆으로 · V53.2: 알바 퇴사 처리 · 퇴사자 보관 · 복직 · V53.1: 새 주소 staff.gagecockpit.com(가계부는 gagecockpit.com) · V53: Unslop 디자인 다듬기(겉모습만, 기능 무변경) · V52: 근태앱 평생이용 Google Play Billing(staff_lifetime_9900) 실제 결제 연결 · v51.1 변경(체험판 가게 정보 격리·알바 삭제 버튼·주소 예시 익명화) 포함
 function v50Busy() {
     if (!document.getElementById('v50Drawer').hidden || !document.getElementById('v50Interview').hidden) return true;
     if ([...document.querySelectorAll('[id$="Modal"]')].some(m => !m.classList.contains('hidden'))) return true;

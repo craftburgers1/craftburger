@@ -177,6 +177,23 @@ const ok = (name, pass, info) => { if (!pass) fail++; console.log((pass ? 'PASS 
   ok('카드: 예상 금액 안내 · 저장하지 않음', one('출퇴근 기록 기준 예상 금액 · 확정은 사장님이 보낸 명세서 기준') && !/getDBRef|payslipList/.test(cut('function soloEstNote(', '// 큰 [⏰ 출근]')));
   ok('계약서: 지급 주기 칸 · 저장 · 월급제는 매월만', one('id="contractPayCycle"') && one('                payCycle,\n') && html.includes("wageType === 'monthly' && payCycle !== 'monthly'") && html.includes('payWord && payWord !== payCycle'));
 
+  // V53.13 최저시급 연도별 값 · 시급 변경 계약과 주휴수당
+  const mw = new Function('getKstParts', cut('const MINIMUM_WAGE_BY_YEAR', 'function applyMinimumWageDefault(') + '; return getMinimumWage;')(() => ({ year: 2027 }));
+  ok('최저시급: 올해 = 2027년 10,700원 · 2026년은 10,320원 그대로', mw().wage === 10700 && mw(2026).wage === 10320 && mw(2028).year === 2027);
+  ok('새 직원 시급 칸·체험 시급도 올해 값', one('id="newStaffWage" value="10700"') && one('const DEMO_WAGE = 10700;'));
+  const weekly = (contracts, from, to) => {
+    const list = contracts.map(c => ({ staffId: 's1', isStaffSigned: true, scheduleDays: ['월', '화', '수', '목', '금'], dailyHours: 8, createdAt: c.startDate, ...c })), recs = [];
+    for (let d = Date.UTC(2026, 10, 30, 12); d < Date.UTC(2027, 0, 16); d += 864e5) { const t = new Date(d); if (t.getUTCDay() % 6) recs.push({ staffId: 's1', startTime: t.toISOString().slice(0, 10) + 'T10:00' }); }
+    const fn = new Function('contractList', 'getRecordMinutes', [cut('function getLatestStaffContract(', 'function renderStaffContractHistory('), cut('function parseWorkDays(', 'function formatWorkDays('), cut('function getHireContract(', '/* ===== V53.12 급여 주기'),
+      cut('// 계약서 한 건에서', '// 월급제 계약상 예정')].join('\n') + '; return calculateWeeklyAllowance;')(list, () => 480), last = list.at(-1);
+    return fn(recs, last.wage, last, from, to);
+  };
+  const c26 = { startDate: '2026-06-01', wage: 10320 }, c27 = { startDate: '2027-01-01', wage: 10700 }, DEC = ['2026-12-01', '2026-12-31'], JANU = ['2027-01-01', '2027-01-16'];
+  ok('주휴: 새 시급 계약을 맺어도 12월은 그대로(4주 × 8시간 × 10,320)', weekly([c26], ...DEC) === 330240 && weekly([c26, c27], ...DEC) === 330240, weekly([c26, c27], ...DEC));
+  ok('주휴: 해가 걸친 주(1/3 주휴일)부터 새 시급', weekly([c26, c27], ...JANU) === 2 * 8 * 10700, weekly([c26, c27], ...JANU));
+  ok('주휴: 계약을 늦게 써도 시작일 기준', weekly([c26, { ...c27, createdAt: '2027-01-10' }], ...JANU) === 2 * 8 * 10700);
+  ok('주휴: 진짜 입사 첫 주(주 중간 입사)는 그대로 제외', weekly([{ startDate: '2026-12-02', wage: 10320 }], ...DEC) === 3 * 8 * 10320);
+
   const v = JSON.parse(fs.readFileSync(root + 'version.json', 'utf8')).version;
   ok('버전 세 곳 같음', one(`const APP_VERSION = '${v}';`) && one(`id="v50VerText">${v}<`), v);
 
